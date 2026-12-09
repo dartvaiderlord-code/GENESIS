@@ -180,7 +180,7 @@ def self_test():
         assert set(g["kind"] for g in inner["history"]) == set(genesis.FIELDS)
         assert len(state["models"]) == 4
         genesis.save(path, state)
-        assert summary(genesis.load(path)) == summary(state)
+        assert summary(genesis.load(path)) == json.loads(json.dumps(summary(state)))
     legacy = genesis.fresh()
     for _ in range(4):
         imagination.step(legacy)
