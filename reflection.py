@@ -71,9 +71,9 @@ def assess(episode, choice):
             "source":"abstract_strategy_comparison"}
 
 
-def trial(state):
+def trial(state, task=None):
     return invention.trial(state, associate=association.compare,
-                           select_strategy=select, assess_strategy=assess)
+                           select_strategy=select, assess_strategy=assess, task=task)
 
 
 def summary(state):
