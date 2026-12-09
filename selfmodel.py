@@ -121,9 +121,12 @@ def start_challenges(state):
                                      "last_event": state["age"], "checks": []}
 
 
-def step(state):
+def step(state, kind=None):
     inner = init(state)
-    kind = research.select_task(state)
+    if kind is None:
+        kind = research.select_task(state)
+    if kind not in genesis.FIELDS:
+        raise ValueError("Unknown local experiment")
     action = plan(state, kind)
     before = genesis.body()
     forecast = predictions(state, action)
