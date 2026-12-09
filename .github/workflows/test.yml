@@ -32,3 +32,7 @@ jobs:
       - run: python abstraction.py --state test-state.json --steps 32
       - run: python abstraction.py --state test-state.json --steps 0
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python imagination.py --self-test
+      - run: python imagination.py --state test-state.json --steps 32
+      - run: python imagination.py --state test-state.json --steps 0
+      - run: python observer.py --state test-state.json --output test-report.html
