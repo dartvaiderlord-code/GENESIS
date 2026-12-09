@@ -22,6 +22,7 @@ import attention
 import reflection
 import individuality
 import peers
+import perception
 import digital_body
 import genesis
 import teacher
@@ -99,6 +100,7 @@ def summary(state):
     result["reflection"] = reflection.summary(state)
     result["individuality"] = individuality.summary(state)
     result["peers"] = peers.summary(state)
+    result["perception"] = perception.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -141,6 +143,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
         if lesson is not None:
             teacher.accept(state, lesson)
         digital_body.sample_local(state)
+        perception.sample(state, path.parent, session["id"])
         start = time.monotonic()
         cpu_start = time.process_time()
         genesis.save(path, state)
@@ -166,6 +169,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 gene2.run_trial(state)
                 reflection.trial(state)
                 individuality.snapshot(state)
+                perception.sample(state, path.parent, session["id"])
                 reflect(state)
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
