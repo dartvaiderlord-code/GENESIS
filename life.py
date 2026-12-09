@@ -25,6 +25,7 @@ import peers
 import perception
 import self_identity
 import concepts
+import concept_induction
 import digital_body
 import genesis
 import teacher
@@ -105,6 +106,7 @@ def summary(state):
     result["perception"] = perception.summary(state)
     result["self_identity"] = self_identity.summary(state)
     result["concepts2"] = concepts.summary(state)
+    result["induced_concepts"] = concept_induction.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -177,6 +179,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 gene2.run_trial(state)
                 reflection.trial(state)
                 concepts.trial(state)
+                concept_induction.trial(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
