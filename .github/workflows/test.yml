@@ -52,3 +52,8 @@ jobs:
       - run: python digital_body.py --state test-state.json --import-node test-device.json
       - run: python digital_body.py --state test-state.json --import-node test-device.json
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python life.py --self-test
+      - run: python life.py --state test-state.json --report test-report.html --cycles 8 --seconds 60 --interval 0.05 --duty 0.5
+      - run: python life.py --state test-state.json --report test-report.html --cycles 2 --seconds 60 --interval 0.05 --duty 0.5
+      - run: python -m py_compile laboratory.py
+      - run: python observer.py --state test-state.json --output test-report.html
