@@ -90,3 +90,6 @@ jobs:
       - run: python concepts.py
       - run: python -c "import genesis,concepts; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=concepts.summary(s); print({k:v for k,v in q.items() if k not in ('schemas','recent')}); assert q['trials']>=9; assert q['checks']==48*q['trials']"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python concept_induction.py
+      - run: python -c "import genesis,concept_induction; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=concept_induction.summary(s); print(q['model']); assert q['trials']>=9; assert all(r['balanced_accuracy']==1.0 for r in q['recent'])"
+      - run: python observer.py --state test-state.json --output test-report.html
