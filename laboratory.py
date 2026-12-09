@@ -1,4 +1,4 @@
-"""Operator-controlled desktop laboratory for GENESIS 0.9."""
+"""Operator-controlled desktop laboratory for GENESIS 1.0."""
 import argparse
 from pathlib import Path
 import queue
@@ -20,7 +20,7 @@ def main():
     state_path = args.state.resolve()
     report_path = state_path.with_name(state_path.stem + "-report.html")
     root = tk.Tk()
-    root.title("GENESIS • Laboratory 0.9")
+    root.title("GENESIS • Laboratory 1.0")
     root.geometry("570x430")
     root.minsize(480, 390)
     style = ttk.Style(root)
@@ -29,7 +29,7 @@ def main():
     frame = ttk.Frame(root, padding=22)
     frame.pack(fill="both", expand=True)
     ttk.Label(frame, text="GENESIS", style="Title.TLabel").pack(anchor="w")
-    ttk.Label(frame, text="Локальная лаборатория · 0.9").pack(anchor="w", pady=(0, 14))
+    ttk.Label(frame, text="Локальная лаборатория · 1.0").pack(anchor="w", pady=(0, 14))
     status = tk.StringVar(value="Остановлен")
     age = tk.StringVar(value="Цикл: —")
     identity = tk.StringVar(value="Экземпляр: —")
