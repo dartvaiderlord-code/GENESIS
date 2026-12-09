@@ -79,3 +79,6 @@ jobs:
       - run: python peers.py --self-test
       - run: python -c "import genesis,individuality; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=individuality.summary(s); assert q['profile']['experience_count']>=9; assert q['recent_profiles']; print(q['profile']['experience_count'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python perception.py
+      - run: python -c "import genesis,perception,attention; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=perception.summary(s); a=attention.summary(s); print({k:v for k,v in q.items() if k not in ('latest','recent')}); assert q['samples']>=12; assert q['scores']['disk_free_bytes']['checks']>0; assert a['latest']['sensor_context'] is not None"
+      - run: python observer.py --state test-state.json --output test-report.html
