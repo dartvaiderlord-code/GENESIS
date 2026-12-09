@@ -102,3 +102,6 @@ jobs:
       - run: python object_world.py
       - run: python -c "import genesis,object_world; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=object_world.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['remaining_hypotheses'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python dynamic_world.py
+      - run: python -c "import genesis,dynamic_world; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=dynamic_world.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['agents']['model']['task'])"
+      - run: python observer.py --state test-state.json --output test-report.html
