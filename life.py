@@ -20,6 +20,8 @@ import invention
 import association
 import attention
 import reflection
+import individuality
+import peers
 import digital_body
 import genesis
 import teacher
@@ -95,6 +97,8 @@ def summary(state):
     result["association"] = association.summary(state)
     result["attention"] = attention.summary(state)
     result["reflection"] = reflection.summary(state)
+    result["individuality"] = individuality.summary(state)
+    result["peers"] = peers.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -155,11 +159,13 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             tick = time.monotonic()
             cpu = time.process_time()
             # If a step raises, leave the last committed checkpoint intact.
-            attention.step(state)
+            event = attention.step(state)
+            peers.observe(state, event)
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
                 gene2.run_trial(state)
                 reflection.trial(state)
+                individuality.snapshot(state)
                 reflect(state)
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
