@@ -28,3 +28,7 @@ jobs:
       - run: python selfmodel.py --state test-state.json --steps 48
       - run: python selfmodel.py --state test-state.json --steps 0
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python abstraction.py --self-test
+      - run: python abstraction.py --state test-state.json --steps 32
+      - run: python abstraction.py --state test-state.json --steps 0
+      - run: python observer.py --state test-state.json --output test-report.html
