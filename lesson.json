@@ -1,0 +1,6 @@
+{
+  "experiment": "memory",
+  "cause": "requested_bytes",
+  "effect": "buffer_bytes",
+  "relation": "increases"
+}
