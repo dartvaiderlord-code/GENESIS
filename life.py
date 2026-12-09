@@ -23,6 +23,7 @@ import reflection
 import individuality
 import peers
 import perception
+import self_identity
 import digital_body
 import genesis
 import teacher
@@ -101,6 +102,7 @@ def summary(state):
     result["individuality"] = individuality.summary(state)
     result["peers"] = peers.summary(state)
     result["perception"] = perception.summary(state)
+    result["self_identity"] = self_identity.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -140,12 +142,14 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             raise RuntimeError("Research state exceeds session size limit")
         state = genesis.load(path)
         session = begin(state)
+        self_identity.start_session(state, session["id"])
         if lesson is not None:
             teacher.accept(state, lesson)
         digital_body.sample_local(state)
         perception.sample(state, path.parent, session["id"])
         start = time.monotonic()
         cpu_start = time.process_time()
+        self_identity.seal(state)
         genesis.save(path, state)
         count = 0
         reason = "cycle_limit"
@@ -162,7 +166,9 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             tick = time.monotonic()
             cpu = time.process_time()
             # If a step raises, leave the last committed checkpoint intact.
+            self_forecast = self_identity.predict(state)
             event = attention.step(state)
+            self_identity.account(state, self_forecast, event)
             peers.observe(state, event)
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
@@ -174,6 +180,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
             session["wall_seconds"] = time.monotonic()-start
+            self_identity.seal(state)
             genesis.save(path, state)
             if report and (count == 1 or count % 4 == 0):
                 write_report(state, report)
