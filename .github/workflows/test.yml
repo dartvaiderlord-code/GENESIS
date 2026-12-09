@@ -87,3 +87,6 @@ jobs:
       - run: python observer.py --state test-state.json --output test-report.html
       - run: python benchmark.py --self-test
       - run: python benchmark.py --seed 191 --output pair-report.json
+      - run: python concepts.py
+      - run: python -c "import genesis,concepts; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=concepts.summary(s); print({k:v for k,v in q.items() if k not in ('schemas','recent')}); assert q['trials']>=9; assert q['checks']==48*q['trials']"
+      - run: python observer.py --state test-state.json --output test-report.html
