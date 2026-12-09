@@ -96,3 +96,6 @@ jobs:
       - run: python model_revision.py
       - run: python -c "import genesis,model_revision; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=model_revision.summary(s); assert q['trials']>=9; print(q['counts'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python curiosity.py
+      - run: python -c "import genesis,curiosity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=curiosity.summary(s); assert q['steps']>=9; assert q['worlds_completed']>=1; print(q['totals'])"
+      - run: python observer.py --state test-state.json --output test-report.html
