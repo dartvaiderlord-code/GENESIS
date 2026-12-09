@@ -114,7 +114,7 @@ def assess(episodes, start, target, skills):
             "probability": (successes+1)/(len(peers)+2)}
 
 
-def trial(state, associate=None):
+def trial(state, associate=None, select_strategy=None, assess_strategy=None):
     inner = init(state)
     number = len(inner["episodes"])+1
     rng = random.Random(state["identity"]+":abstract-task:"+str(number))
@@ -125,6 +125,7 @@ def trial(state, associate=None):
     # Freeze all skills BEFORE seeing the solution to this task.
     skills = available(state)
     assessment = assess(inner["episodes"], start, target, skills)
+    selection = select_strategy(inner["episodes"], start, target, skills) if select_strategy else None
     associated = associate(inner["episodes"], start, target) if associate else None
     baseline = solve(start, target)
     candidate = solve(start, target, skills)
@@ -140,9 +141,14 @@ def trial(state, associate=None):
                "forecast_error": (assessment["probability"]-int(candidate["solved"]))**2}
     if associated is not None:
         episode["association"] = associated
+    if selection is not None:
+        if assess_strategy is None:
+            raise ValueError("Missing strategy assessment")
+        episode["reflection"] = assess_strategy(episode, selection)
     inner["episodes"].append(episode)
-    if baseline["solved"]:
-        learn(state, baseline["path"], number)
+    learning_result = episode["reflection"]["selected_result"] if selection is not None else baseline
+    if learning_result["solved"]:
+        learn(state, learning_result["path"], number)
     return episode
 
 
