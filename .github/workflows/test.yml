@@ -66,3 +66,6 @@ jobs:
       - run: python invention.py
       - run: python -c "import genesis,invention; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=invention.summary(s); print({k:v for k,v in q.items() if k!='recent_tasks'}); assert q['simulated_tasks']>=9; assert q['self_assessment_count']==q['simulated_tasks']"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python association.py
+      - run: python -c "import genesis,association; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=association.summary(s); print({k:v for k,v in q.items() if k!='recent'}); assert q['tasks']>=9; assert q['novel_transfer_tasks']>0"
+      - run: python observer.py --state test-state.json --output test-report.html
