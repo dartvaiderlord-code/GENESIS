@@ -104,7 +104,7 @@ def observe(state, trial):
     return saved
 
 
-def run_trial(state):
+def run_trial(state, forecast=None):
     inner = init(state)
     ident = len(inner["trials"])+1
     rng = random.Random(state["identity"]+":factorial:"+str(ident))
@@ -114,11 +114,12 @@ def run_trial(state):
     repeats = [1, rng.choice((2, 3, 4))]
     order = list(itertools.product((0, 1), repeat=2))
     rng.shuffle(order)
+    prediction = forecast(amounts, repeats) if forecast else {}
     rows = [{"a": a, "r": r, "outcomes": measure(amounts[a], repeats[r])}
             for a, r in order]
     return observe(state, {"id": ident, "after_cycle": state["age"],
                            "amounts": amounts, "repetitions": repeats,
-                           "rows": rows, "source": "local_factorial_measurement"})
+                           "rows": rows, "forecast": prediction, "source": "local_factorial_measurement"})
 
 
 def graph(state):
