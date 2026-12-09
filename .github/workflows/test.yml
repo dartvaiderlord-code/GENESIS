@@ -82,3 +82,6 @@ jobs:
       - run: python perception.py
       - run: python -c "import genesis,perception,attention; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=perception.summary(s); a=attention.summary(s); print({k:v for k,v in q.items() if k not in ('latest','recent')}); assert q['samples']>=12; assert q['scores']['disk_free_bytes']['checks']>0; assert a['latest']['sensor_context'] is not None"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python self_identity.py
+      - run: python -c "import genesis,self_identity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=self_identity.summary(s); print(q['checks'],q['matches']); assert q['checks']>0; assert q['checks']==q['matches']; assert q['recent_continuity'][-1]['status']=='matching_checkpoint'"
+      - run: python observer.py --state test-state.json --output test-report.html
