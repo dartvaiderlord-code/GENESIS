@@ -261,7 +261,8 @@ def main():
         genesis.save(args.state, state)
     if args.export:
         args.export.write_text(json.dumps(packet(state), ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(summary(state), ensure_ascii=False, indent=2))
+    # ASCII-safe JSON on legacy Windows terminals; exported files remain UTF-8.
+    print(json.dumps(summary(state), ensure_ascii=True, indent=2))
 
 
 if __name__ == "__main__":
