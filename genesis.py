@@ -110,8 +110,11 @@ def record(state, kind, low, high):
     return event
 
 
-def experiment(state):
-    kind = ("compute", "memory")[state["age"] % 2]
+def experiment(state, kind=None):
+    if kind is None:
+        kind = ("compute", "memory")[state["age"] % 2]
+    if kind not in FIELDS:
+        raise ValueError("Unknown experiment")
     rng = random.Random(state["identity"] + ":" + str(state["age"]))
     if kind == "compute":
         small = rng.randint(8_000, 18_000)
