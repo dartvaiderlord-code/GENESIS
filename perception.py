@@ -128,6 +128,7 @@ def summary(state):
 
 def self_test():
     from unittest.mock import patch
+    import sys
     s=genesis.fresh()
     def raw(i,disk,load=None):
         return {"clock_ns":i*1000000000,"cpu_ns":i*100000000,
@@ -135,7 +136,7 @@ def self_test():
                 "logical_cpus":4,"load1_milli":load}
     for i,disk in enumerate((4000000,4000000,2000000,3000000),1):
         before=predictions(init(s)["samples"],"a")
-        with patch(__name__+".capture",return_value=raw(i,disk)) if __name__!="__main__" else patch.object(__import__("__main__"),"capture",return_value=raw(i,disk)):
+        with patch.object(sys.modules[__name__],"capture",return_value=raw(i,disk)):
             e=sample(s,Path("."),"a")
         assert e["forecast"]==before
         assert all(j<e["id"] for p in before.values() for j in p["sources"])
