@@ -114,7 +114,7 @@ def assess(episodes, start, target, skills):
             "probability": (successes+1)/(len(peers)+2)}
 
 
-def trial(state):
+def trial(state, associate=None):
     inner = init(state)
     number = len(inner["episodes"])+1
     rng = random.Random(state["identity"]+":abstract-task:"+str(number))
@@ -125,6 +125,7 @@ def trial(state):
     # Freeze all skills BEFORE seeing the solution to this task.
     skills = available(state)
     assessment = assess(inner["episodes"], start, target, skills)
+    associated = associate(inner["episodes"], start, target) if associate else None
     baseline = solve(start, target)
     candidate = solve(start, target, skills)
     for result in (baseline, candidate):
@@ -137,6 +138,8 @@ def trial(state):
                "start": start, "target": target, "skills_before": copy.deepcopy(skills),
                "baseline": baseline, "candidate": candidate, "assessment": assessment,
                "forecast_error": (assessment["probability"]-int(candidate["solved"]))**2}
+    if associated is not None:
+        episode["association"] = associated
     inner["episodes"].append(episode)
     if baseline["solved"]:
         learn(state, baseline["path"], number)
