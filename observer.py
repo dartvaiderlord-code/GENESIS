@@ -83,6 +83,12 @@ def render(state):
     for reflection in reversed(lifecycle["recent_reflections"]):
         sessions.append("<details><summary>Систематизация · цикл "+esc(reflection["at_cycle"])+
                         "</summary><pre>"+esc(json.dumps(reflection, ensure_ascii=False, indent=2))+"</pre></details>")
+    knowledge = s["cognition"]
+    links = []
+    for edge in knowledge["graph"]["edges"]:
+        links.append("<details><summary>"+esc(edge["factor"]+" → "+edge["outcome"]+
+                     " · "+edge["relation"]+" · "+edge["status"])+
+                     "</summary><pre>"+esc(json.dumps(edge, ensure_ascii=False, indent=2))+"</pre></details>")
     return """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -96,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.9</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 1.0</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -112,6 +118,8 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>История оборудования</h2><div class="panel"><pre>"""+esc(json.dumps(body["recent_history"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Жизненный цикл</h2><p>Состояние на момент последнего обновления отчёта, а не проверка активности процесса.</p><div class="panel"><pre>"""+esc(json.dumps(lifecycle["latest_session"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Систематизация памяти</h2>"""+("".join(sessions) or "<p>Нет записей систематизации.</p>")+"""
+<h2>Структурная память</h2><p>Контролируемых экспериментов: """+esc(knowledge["trials"])+""" · подтверждённых связей: """+esc(knowledge["supported"])+"""</p>"""+("".join(links) or "<p>Нет проверяемых связей.</p>")+"""
+<h2>Последние причинные пробы</h2><div class="panel"><pre>"""+esc(json.dumps(knowledge["recent_trials"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
@@ -128,6 +136,7 @@ def self_test():
     assert "Нет сообщений учителю." in page
     assert "Нет измерений цифрового тела." in page
     assert "Нет записей систематизации." in page
+    assert "Нет проверяемых связей." in page
     print("PASS: observer rendering and HTML escaping")
 
 
