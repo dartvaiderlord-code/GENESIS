@@ -102,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 1.1</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 1.2</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -121,6 +121,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Структурная память</h2><p>Контролируемых экспериментов: """+esc(knowledge["trials"])+""" · подтверждённых связей: """+esc(knowledge["supported"])+"""</p>"""+("".join(links) or "<p>Нет проверяемых связей.</p>")+"""
 <h2>Последние причинные пробы</h2><div class="panel"><pre>"""+esc(json.dumps(knowledge["recent_trials"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>GENE 2 · Многомерные модели</h2><div class="panel"><pre>"""+esc(json.dumps(s["gene2"], ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Изобретательность и оценка собственных возможностей</h2><p>Абстрактные задачи изолированы от реальных наблюдений. Метрика Brier измеряет точность вероятностного прогноза успеха: меньше — лучше.</p><div class="panel"><pre>"""+esc(json.dumps(s["invention"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
