@@ -33,7 +33,12 @@ def init(state):
 
 
 def valid_id(value):
-    return isinstance(value, str) and len(value) == 36 and str(uuid.UUID(value)) == value
+    if not isinstance(value, str) or len(value) != 36:
+        return False
+    try:
+        return str(uuid.UUID(value)) == value
+    except ValueError:
+        return False
 
 
 def validate(report):
