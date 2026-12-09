@@ -114,14 +114,22 @@ def assess(episodes, start, target, skills):
             "probability": (successes+1)/(len(peers)+2)}
 
 
-def trial(state, associate=None, select_strategy=None, assess_strategy=None):
+def trial(state, associate=None, select_strategy=None, assess_strategy=None, task=None):
     inner = init(state)
     number = len(inner["episodes"])+1
-    rng = random.Random(state["identity"]+":abstract-task:"+str(number))
-    start = rng.randrange(MAX_VALUE+1)
-    target = rng.randrange(MAX_VALUE)
-    if target >= start:
-        target += 1
+    if task is None:
+        rng = random.Random(state["identity"]+":abstract-task:"+str(number))
+        start = rng.randrange(MAX_VALUE+1)
+        target = rng.randrange(MAX_VALUE)
+        if target >= start:
+            target += 1
+    else:
+        if not isinstance(task, (tuple,list)) or len(task) != 2 or any(
+                type(x) is not int or not 0 <= x <= MAX_VALUE for x in task):
+            raise ValueError("Invalid training task")
+        start, target = task
+        if start == target:
+            raise ValueError("Training task must require a transformation")
     # Freeze all skills BEFORE seeing the solution to this task.
     skills = available(state)
     assessment = assess(inner["episodes"], start, target, skills)
