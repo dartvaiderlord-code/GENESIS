@@ -61,3 +61,5 @@ jobs:
       - run: python life.py --state test-state.json --report test-report.html --cycles 72 --seconds 180 --interval 0.05 --duty 0.5
       - run: python -c "import genesis,cognition; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=cognition.summary(s); print('Cognition trials:',q['trials'],'supported:',q['supported'],'contradicted:',q['contradicted']); assert q['trials']>=9; assert q['supported']>=4"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python gene2.py
+      - run: python -c "import genesis,gene2; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=gene2.summary(s); print(q); assert len(q['models'])==3; assert all(m['future_trials']>=2 for m in q['models'])"
