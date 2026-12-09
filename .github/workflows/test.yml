@@ -41,3 +41,8 @@ jobs:
       - run: python motivation.py --state test-state.json --steps 15
       - run: python motivation.py --state test-state.json --steps 0
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python teacher.py --self-test
+      - run: python teacher.py --state test-state.json --lesson teacher-lesson.json --steps 24 --export test-dialogue.json
+      - run: python teacher.py --state test-state.json --steps 24 --export test-dialogue.json
+      - run: python teacher.py --state test-state.json --steps 0
+      - run: python observer.py --state test-state.json --output test-report.html
