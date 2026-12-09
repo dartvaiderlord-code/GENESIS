@@ -102,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 2.0</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 2.1</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -130,6 +130,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Восприятие цифровой среды</h2><p>Локальные показания, изменения и независимая проверка временных прогнозов. Недоступные датчики обозначены null.</p><div class="panel"><pre>"""+esc(json.dumps(s["perception"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Функциональная модель «Я»</h2><p>Источники собственного опыта, границы знаний и проверки непрерывности сохранённого состояния. Не доказательство сознания.</p><div class="panel"><pre>"""+esc(json.dumps(s["self_identity"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Понятия и перенос между средами</h2><p>Абстрактные отношения, калибровка и результаты на отложенных состояниях. Это моделируемая среда, а не наблюдение физического мира.</p><div class="panel"><pre>"""+esc(json.dumps(s["concepts2"], ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Формирование составных понятий</h2><p>Логические выражения, выбранные по учебным примерам, и проверка на других моделируемых средах.</p><div class="panel"><pre>"""+esc(json.dumps(s["induced_concepts"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
