@@ -18,3 +18,8 @@ jobs:
       - run: python genesis.py --self-test
       - run: python genesis.py --state test-state.json --lesson lesson.json --steps 12
       - run: python genesis.py --state test-state.json --status
+      - run: python gene.py
+      - run: python research.py --self-test
+      - run: python research.py --state test-state.json --steps 24
+      - run: python research.py --state test-state.json --steps 12
+      - run: python research.py --state test-state.json --steps 0
