@@ -1,0 +1,10 @@
+{
+  "protocol": "genesis.teacher.v1",
+  "type": "claim",
+  "teacher": "ChatGPT",
+  "experiment": "memory",
+  "cause": "requested_bytes",
+  "effect": "buffer_bytes",
+  "relation": "increases",
+  "note": "При увеличении запрошенного размера bytearray его измеренный размер обычно увеличивается. Проверь это собственными парными экспериментами; размер объекта не равен полной физической памяти процесса."
+}
