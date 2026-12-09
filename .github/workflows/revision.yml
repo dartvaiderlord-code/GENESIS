@@ -1,0 +1,20 @@
+name: Model revision
+on:
+  push:
+    paths:
+      - model_revision.py
+      - alien_lab.py
+      - .github/workflows/revision.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python model_revision.py
