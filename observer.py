@@ -1,0 +1,88 @@
+"""Read-only, offline HTML snapshot of the GENESIS research state."""
+import argparse
+import html
+import json
+from pathlib import Path
+import tempfile
+
+import genesis
+import selfmodel
+
+
+def esc(value):
+    return html.escape(str(value), quote=True)
+
+
+def render(state):
+    s = selfmodel.summary(state)
+    cards = "".join(
+        '<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>'
+        for label, value in (
+            ("Циклы", s["age"]), ("Эпизоды", s["autobiographical_episodes"]),
+            ("Прогнозы", s["predicted_episodes"]), ("Модели", len(s["models"])),
+            ("Испытания", s["finished_challenges"]), ("Принято замен", s["accepted_challenges"])))
+    rows = []
+    for model in s["models"]:
+        n = model["future_pairs"]
+        err = model["mean_error"]
+        baseline = model["baseline_error"]
+        rows.append("<tr><td>"+esc(model["relation"])+"</td><td><code>"+
+                    esc(json.dumps(model["program"]))+"</code></td><td>"+str(n)+
+                    "</td><td>"+(f"{err:.4f}" if err is not None else "—")+
+                    "</td><td>"+(f"{baseline:.4f}" if baseline is not None else "—")+"</td></tr>")
+    episodes = []
+    for ep in reversed(state["self_model"]["episodes"][-30:]):
+        episodes.append("<details><summary>Цикл "+esc(ep["event"])+" · "+esc(ep["action"]["experiment"])+
+                        " · "+str(len(ep["predictions"]))+" прогнозов</summary><pre>"+
+                        esc(json.dumps(ep, ensure_ascii=False, indent=2))+"</pre></details>")
+    return """<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>GENESIS · Наблюдатель</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101817;color:#e3ebe7;font:15px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px}header{border-bottom:1px solid #344640;padding-bottom:18px}
+h1{font-size:28px;letter-spacing:4px;margin:0;color:#a0e9b9}h2{font-size:18px;margin-top:30px}
+p,small{color:#a1b7ad}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+article,details,.panel{background:#1b2825;border:1px solid #344640;border-radius:12px;padding:14px}
+article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
+th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.3</p><code>"""+esc(s["identity"])+"""</code></header>
+<h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
+<p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
+<h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
+<h2>Проверяемые модели</h2><div class="panel scroll"><table><thead><tr><th>Отношение</th><th>GENE</th><th>Новые пары</th><th>Ошибка</th><th>Базовая ошибка</th></tr></thead><tbody>"""+("".join(rows) or '<tr><td colspan="5">Нет обученных моделей</td></tr>')+"""</tbody></table></div>
+<h2>Последние эпизоды</h2>"""+("".join(episodes) or "<p>Нет эпизодов.</p>")+"""
+<footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
+
+
+def self_test():
+    state = genesis.fresh()
+    state["identity"] = "<script>alert(1)</script>"
+    page = render(state)
+    assert "<script>" not in page
+    assert "&lt;script&gt;" in page
+    assert "Нет обученных моделей" in page
+    print("PASS: observer rendering and HTML escaping")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", type=Path, default=Path("genesis-state.json"))
+    parser.add_argument("--output", type=Path, default=Path("genesis-report.html"))
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
+    if not args.state.is_file():
+        parser.error("State file not found; run selfmodel.py first")
+    if args.output.resolve() == args.state.resolve():
+        parser.error("Output must not overwrite state")
+    args.output.write_text(render(genesis.load(args.state)), encoding="utf-8")
+    print(args.output.resolve())
+
+
+if __name__ == "__main__":
+    main()
