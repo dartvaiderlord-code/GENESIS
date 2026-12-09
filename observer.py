@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 
 import genesis
-import teacher
+import digital_body
 
 
 def esc(value):
@@ -14,7 +14,7 @@ def esc(value):
 
 
 def render(state):
-    s = teacher.summary(state)
+    s = digital_body.summary(state)
     cards = "".join(
         '<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>'
         for label, value in (
@@ -67,6 +67,17 @@ def render(state):
         dialogue.append("<details><summary>Гипотеза · "+esc(claim["status"])+
                         " · "+esc(claim["message"]["effect"])+"</summary><pre>"+
                         esc(json.dumps(claim, ensure_ascii=False, indent=2))+"</pre></details>")
+    body = s["digital_body"]
+    devices = []
+    if body["local"]:
+        devices.append("<details open><summary>Локальное измерение</summary><pre>"+
+                       esc(json.dumps(body["local"], ensure_ascii=False, indent=2))+"</pre></details>")
+    for device in body["reported_devices"]:
+        devices.append("<details><summary>Импортированный снимок · "+esc(device["snapshot"]["node_id"])+
+                       "</summary><pre>"+esc(json.dumps(device, ensure_ascii=False, indent=2))+"</pre></details>")
+    for scenario in body["hypothetical_changes"]:
+        devices.append("<details><summary>Гипотетическое изменение · "+esc(scenario["type"])+
+                       "</summary><pre>"+esc(json.dumps(scenario, ensure_ascii=False, indent=2))+"</pre></details>")
     return """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -80,7 +91,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.7</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.8</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -92,6 +103,8 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Внутренние цели</h2><p>Завершено исследовательских целей: """+esc(m["completed_goals"])+"""</p>"""+("".join(goals) or "<p>Нет исследовательских целей.</p>")+"""
 <h2>Учитель и диалог</h2>"""+("".join(dialogue) or "<p>Нет сообщений учителю.</p>")+"""
 <h2>Словарь понятий</h2><div class="panel"><pre>"""+esc(json.dumps(packet["vocabulary"], ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Цифровое тело</h2><p>Импортированные снимки не являются доступными вычислительными ресурсами.</p><div class="panel"><pre>"""+esc(json.dumps(body["inventory"], ensure_ascii=False, indent=2))+"""</pre></div>"""+("".join(devices) or "<p>Нет измерений цифрового тела.</p>")+"""
+<h2>История оборудования</h2><div class="panel"><pre>"""+esc(json.dumps(body["recent_history"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
@@ -106,6 +119,7 @@ def self_test():
     assert "Нет гипотетических сценариев." in page
     assert "Нет исследовательских целей." in page
     assert "Нет сообщений учителю." in page
+    assert "Нет измерений цифрового тела." in page
     print("PASS: observer rendering and HTML escaping")
 
 
