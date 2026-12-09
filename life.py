@@ -24,6 +24,7 @@ import individuality
 import peers
 import perception
 import self_identity
+import concepts
 import digital_body
 import genesis
 import teacher
@@ -103,6 +104,7 @@ def summary(state):
     result["peers"] = peers.summary(state)
     result["perception"] = perception.summary(state)
     result["self_identity"] = self_identity.summary(state)
+    result["concepts2"] = concepts.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -174,6 +176,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             if state["age"] % REFLECTION_INTERVAL == 0:
                 gene2.run_trial(state)
                 reflection.trial(state)
+                concepts.trial(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
