@@ -14,6 +14,7 @@ import threading
 import time
 import uuid
 
+import cognition
 import digital_body
 import genesis
 import teacher
@@ -83,6 +84,7 @@ def begin(state):
 
 def summary(state):
     result = digital_body.summary(state)
+    result["cognition"] = cognition.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -146,6 +148,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             digital_body.step(state)
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
+                cognition.run_trial(state)
                 reflect(state)
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
@@ -188,6 +191,7 @@ def self_test():
         state = run(path, report, cycles=7, seconds=30, duty=.5, interval=.05)
         assert state["identity"] == old["identity"] and state["age"] == 8
         assert len(init(state)["reflections"]) == 1
+        assert cognition.summary(state)["trials"] == 1
         assert init(state)["reflections"][0]["observation_ids"] == list(range(1,9))
         assert report.exists()
         assert init(state)["sessions"][-1]["status"] == "cycle_limit"
