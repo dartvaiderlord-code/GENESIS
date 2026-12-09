@@ -5,7 +5,7 @@ only a short sequence of fixed arithmetic moves. No executable source code,
 external actions, self-modification or resource acquisition is possible.
 """
 import copy
-from collections import Counter, deque
+from collections import deque
 import json
 import random
 
@@ -96,6 +96,24 @@ def learn(state, path, number):
         skills[key]["examples"] += 1
 
 
+def assess(episodes, start, target, skills):
+    """Empirical forecast of own task success from earlier comparable tasks."""
+    distance = abs(start-target)
+    band = 0 if distance <= 8 else 1 if distance <= 24 else 2
+    mode = bool(skills)
+    peers = []
+    for e in episodes:
+        d = abs(e["start"]-e["target"])
+        b = 0 if d <= 8 else 1 if d <= 24 else 2
+        if b == band and bool(e["skills_before"]) == mode:
+            peers.append(e)
+    successes = sum(e["candidate"]["solved"] for e in peers)
+    # Laplace-smoothed frequency, not a trained neural parameter.
+    return {"distance_band": band, "skills_available": mode,
+            "prior_tasks": len(peers), "prior_successes": successes,
+            "probability": (successes+1)/(len(peers)+2)}
+
+
 def trial(state):
     inner = init(state)
     number = len(inner["episodes"])+1
@@ -106,6 +124,7 @@ def trial(state):
         target += 1
     # Freeze all skills BEFORE seeing the solution to this task.
     skills = available(state)
+    assessment = assess(inner["episodes"], start, target, skills)
     baseline = solve(start, target)
     candidate = solve(start, target, skills)
     for result in (baseline, candidate):
@@ -116,7 +135,8 @@ def trial(state):
     # Retain both results; do not claim a CPU speedup from decision counts.
     episode = {"id": number, "after_cycle": state["age"], "source": "abstract_simulation",
                "start": start, "target": target, "skills_before": copy.deepcopy(skills),
-               "baseline": baseline, "candidate": candidate}
+               "baseline": baseline, "candidate": candidate, "assessment": assessment,
+               "forecast_error": (assessment["probability"]-int(candidate["solved"]))**2}
     inner["episodes"].append(episode)
     if baseline["solved"]:
         learn(state, baseline["path"], number)
@@ -130,7 +150,10 @@ def summary(state):
     both = [e for e in transfer if e["baseline"]["solved"] and e["candidate"]["solved"]]
     def used(e):
         return any(len(d)>1 for d in e["candidate"]["decisions"])
+    assessed = [e for e in episodes if "assessment" in e]
     return {"introduced_at": inner["introduced_at"], "simulated_tasks": len(episodes),
+            "self_assessment_count": len(assessed),
+            "mean_brier_error": sum(e["forecast_error"] for e in assessed)/len(assessed) if assessed else None,
             "solved": sum(e["candidate"]["solved"] for e in episodes),
             "skills_discovered": len(inner["skills"]), "available_skills": available(state),
             "transfer_tasks": len(transfer), "skills_used": sum(used(e) for e in transfer),
@@ -161,6 +184,8 @@ def self_test():
         e=trial(s)
         assert e["skills_before"]==before
         assert e["source"]=="abstract_simulation"
+        assert e["assessment"] == assess(init(s)["episodes"][:-1],e["start"],e["target"],before)
+        assert 0 <= e["forecast_error"] <= 1
     result=summary(s)
     assert result["simulated_tasks"]==64
     assert result["solved"]>0 and result["skills_discovered"]>0
