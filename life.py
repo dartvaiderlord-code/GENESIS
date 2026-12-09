@@ -27,6 +27,7 @@ import self_identity
 import concepts
 import concept_induction
 import model_revision
+import curiosity
 import digital_body
 import genesis
 import teacher
@@ -109,6 +110,7 @@ def summary(state):
     result["concepts2"] = concepts.summary(state)
     result["induced_concepts"] = concept_induction.summary(state)
     result["model_revision"] = model_revision.summary(state)
+    result["curiosity"] = curiosity.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -183,6 +185,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 concepts.trial(state)
                 concept_induction.trial(state)
                 model_revision.trial(state)
+                curiosity.step(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
