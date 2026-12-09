@@ -75,3 +75,7 @@ jobs:
       - run: python reflection.py
       - run: python -c "import genesis,reflection; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=reflection.summary(s); print({k:v for k,v in q.items() if k!='recent'}); assert q['tasks']>=9; assert q['evidence_based_choices']>0"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python individuality.py
+      - run: python peers.py --self-test
+      - run: python -c "import genesis,individuality; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=individuality.summary(s); assert q['profile']['experience_count']>=9; assert q['recent_profiles']; print(q['profile']['experience_count'])"
+      - run: python observer.py --state test-state.json --output test-report.html
