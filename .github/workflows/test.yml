@@ -69,3 +69,6 @@ jobs:
       - run: python association.py
       - run: python -c "import genesis,association; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=association.summary(s); print({k:v for k,v in q.items() if k!='recent'}); assert q['tasks']>=9; assert q['novel_transfer_tasks']>0"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python attention.py
+      - run: python -c "import genesis,attention; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=attention.summary(s); print({k:v for k,v in q.items() if k not in ('latest','recent')}); assert q['cycles']==82; assert sum(q['by_domain'].values())==82; assert q['latest']['event']==s['age']"
+      - run: python observer.py --state test-state.json --output test-report.html
