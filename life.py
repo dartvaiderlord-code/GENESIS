@@ -18,6 +18,7 @@ import cognition
 import gene2
 import invention
 import association
+import attention
 import digital_body
 import genesis
 import teacher
@@ -91,6 +92,7 @@ def summary(state):
     result["gene2"] = gene2.summary(state)
     result["invention"] = invention.summary(state)
     result["association"] = association.summary(state)
+    result["attention"] = attention.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -151,7 +153,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             tick = time.monotonic()
             cpu = time.process_time()
             # If a step raises, leave the last committed checkpoint intact.
-            digital_body.step(state)
+            attention.step(state)
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
                 gene2.run_trial(state)
