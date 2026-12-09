@@ -77,10 +77,16 @@ def prepare(state):
                    "solved":last["candidate"]["solved"],
                    "retrieved_episodes":[n["episode"] for n in
                        last.get("association",{}).get("neighbors",[])]}
+    samples = state.get("perception", {}).get("samples", [])
+    sensor_context = None
+    if samples:
+        last_sample = samples[-1]
+        sensor_context = {"source":"local_read_only_sensor","sample":last_sample["id"],
+                          "cycle":last_sample["cycle"],"changes":copy.deepcopy(last_sample["changes"])}
     return {"before_cycle":state["age"],"goal":goal["id"],"focus":focus,
             "reason":reason,"default_focus":default,
             "workspace":copy.deepcopy(workspace[:MEMORY_LIMIT]),
-            "abstract_context":context}
+            "abstract_context":context,"sensor_context":sensor_context}
 
 
 def account(state, frame, event):
