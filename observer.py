@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 
 import genesis
-import abstraction
+import imagination
 
 
 def esc(value):
@@ -14,7 +14,7 @@ def esc(value):
 
 
 def render(state):
-    s = abstraction.summary(state)
+    s = imagination.summary(state)
     cards = "".join(
         '<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>'
         for label, value in (
@@ -44,6 +44,11 @@ def render(state):
     for ep in reversed(state["abstraction"]["episodes"][-15:]):
         composite.append("<details><summary>Составной опыт "+str(ep["id"])+
                          "</summary><pre>"+esc(json.dumps(ep, ensure_ascii=False, indent=2))+"</pre></details>")
+    imagined = []
+    for ep in reversed(state["imagination"]["episodes"][-15:]):
+        imagined.append("<details><summary>План "+str(ep["id"])+" · "+
+                        esc(ep["plan"]["selected"])+"</summary><pre>"+
+                        esc(json.dumps(ep, ensure_ascii=False, indent=2))+"</pre></details>")
     return """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -57,7 +62,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.4</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.5</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -65,6 +70,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Последние эпизоды</h2>"""+("".join(episodes) or "<p>Нет эпизодов.</p>")+"""
 <h2>Составные понятия</h2>"""+("".join(concepts) or "<p>Нет составных понятий.</p>")+"""
 <h2>Перенос знаний</h2>"""+("".join(composite) or "<p>Нет составных экспериментов.</p>")+"""
+<h2>Воображение и выбор действий</h2><div class="panel"><pre>"""+esc(json.dumps(s["imagination"], ensure_ascii=False, indent=2))+"""</pre></div>"""+("".join(imagined) or "<p>Нет гипотетических сценариев.</p>")+"""
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
@@ -76,6 +82,7 @@ def self_test():
     assert "&lt;script&gt;" in page
     assert "Нет обученных моделей" in page
     assert "Нет составных понятий." in page
+    assert "Нет гипотетических сценариев." in page
     print("PASS: observer rendering and HTML escaping")
 
 
