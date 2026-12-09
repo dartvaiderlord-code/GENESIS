@@ -15,6 +15,7 @@ import time
 import uuid
 
 import cognition
+import gene2
 import digital_body
 import genesis
 import teacher
@@ -85,6 +86,7 @@ def begin(state):
 def summary(state):
     result = digital_body.summary(state)
     result["cognition"] = cognition.summary(state)
+    result["gene2"] = gene2.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -148,7 +150,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             digital_body.step(state)
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
-                cognition.run_trial(state)
+                gene2.run_trial(state)
                 reflect(state)
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
