@@ -19,6 +19,7 @@ import gene2
 import invention
 import association
 import attention
+import reflection
 import digital_body
 import genesis
 import teacher
@@ -93,6 +94,7 @@ def summary(state):
     result["invention"] = invention.summary(state)
     result["association"] = association.summary(state)
     result["attention"] = attention.summary(state)
+    result["reflection"] = reflection.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -157,7 +159,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
             count += 1
             if state["age"] % REFLECTION_INTERVAL == 0:
                 gene2.run_trial(state)
-                association.trial(state)
+                reflection.trial(state)
                 reflect(state)
             session["checkpoint_cycle"] = state["age"]
             session["cpu_seconds"] = time.process_time()-cpu_start
