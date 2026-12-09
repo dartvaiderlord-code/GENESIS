@@ -36,3 +36,8 @@ jobs:
       - run: python imagination.py --state test-state.json --steps 32
       - run: python imagination.py --state test-state.json --steps 0
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python motivation.py --self-test
+      - run: python motivation.py --state test-state.json --steps 17
+      - run: python motivation.py --state test-state.json --steps 15
+      - run: python motivation.py --state test-state.json --steps 0
+      - run: python observer.py --state test-state.json --output test-report.html
