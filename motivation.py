@@ -68,18 +68,26 @@ def opportunities(state):
     return result
 
 
-def choose(state):
+def rank(c):
+    return (-int(c["idle_cycles"] >= FAIRNESS_WINDOW),
+            -c["priority"], -c["uncertainty"],
+            c["observation_count"], -c["idle_cycles"], c["kind"], c["effect"])
+
+
+def choose(state, focus=None):
     inner = init(state)
     if inner["active"] is not None:
         return inner["active"]
     candidates = opportunities(state)
-    # A neglected local domain gets a turn, regardless of prediction error.
-    # Otherwise prefer absent models, insufficient evidence, then residual error.
-    def rank(c):
-        return (-int(c["idle_cycles"] >= FAIRNESS_WINDOW),
-                -c["priority"], -c["uncertainty"],
-                c["observation_count"], -c["idle_cycles"], c["kind"], c["effect"])
-    target = min(candidates, key=rank)
+    if focus is None:
+        target = min(candidates, key=rank)
+    else:
+        matches = [c for c in candidates if (c["kind"], c["effect"]) == focus]
+        if len(matches) != 1:
+            raise ValueError("Invalid local focus")
+        target = matches[0]
+        if any(c["idle_cycles"] >= FAIRNESS_WINDOW for c in candidates) and target["idle_cycles"] < FAIRNESS_WINDOW:
+            raise ValueError("Focus violates research fairness")
     goal = {"id": inner["next_id"], "created_at": state["age"],
             "kind": target["kind"], "effect": target["effect"],
             "reason": target["reason"], "objective": "collect_fresh_local_evidence",
