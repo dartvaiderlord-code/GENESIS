@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 
 import genesis
-import motivation
+import teacher
 
 
 def esc(value):
@@ -14,7 +14,7 @@ def esc(value):
 
 
 def render(state):
-    s = motivation.summary(state)
+    s = teacher.summary(state)
     cards = "".join(
         '<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>'
         for label, value in (
@@ -58,6 +58,15 @@ def render(state):
         goals.append("<details><summary>Цель "+esc(g["id"])+" · "+esc(g["reason"])+
                      " · "+esc(g["kind"])+"</summary><pre>"+
                      esc(json.dumps(g, ensure_ascii=False, indent=2))+"</pre></details>")
+    dialogue = []
+    packet = s["teacher"]["packet"]
+    for q in packet["questions"]:
+        dialogue.append("<details><summary>Вопрос "+esc(q["id"])+" · "+esc(q["effect"])+
+                        "</summary><pre>"+esc(json.dumps(q, ensure_ascii=False, indent=2))+"</pre></details>")
+    for claim in packet["claims"]:
+        dialogue.append("<details><summary>Гипотеза · "+esc(claim["status"])+
+                        " · "+esc(claim["message"]["effect"])+"</summary><pre>"+
+                        esc(json.dumps(claim, ensure_ascii=False, indent=2))+"</pre></details>")
     return """<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
@@ -71,7 +80,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.6</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 0.7</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -81,6 +90,8 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Перенос знаний</h2>"""+("".join(composite) or "<p>Нет составных экспериментов.</p>")+"""
 <h2>Воображение и выбор действий</h2><div class="panel"><pre>"""+esc(json.dumps(s["imagination"], ensure_ascii=False, indent=2))+"""</pre></div>"""+("".join(imagined) or "<p>Нет гипотетических сценариев.</p>")+"""
 <h2>Внутренние цели</h2><p>Завершено исследовательских целей: """+esc(m["completed_goals"])+"""</p>"""+("".join(goals) or "<p>Нет исследовательских целей.</p>")+"""
+<h2>Учитель и диалог</h2>"""+("".join(dialogue) or "<p>Нет сообщений учителю.</p>")+"""
+<h2>Словарь понятий</h2><div class="panel"><pre>"""+esc(json.dumps(packet["vocabulary"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
@@ -94,6 +105,7 @@ def self_test():
     assert "Нет составных понятий." in page
     assert "Нет гипотетических сценариев." in page
     assert "Нет исследовательских целей." in page
+    assert "Нет сообщений учителю." in page
     print("PASS: observer rendering and HTML escaping")
 
 
