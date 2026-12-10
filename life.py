@@ -31,6 +31,7 @@ import curiosity
 import object_world
 import dynamic_world
 import society
+import symbol_language
 import digital_body
 import genesis
 import teacher
@@ -117,6 +118,7 @@ def summary(state):
     result["object_world"] = object_world.summary(state)
     result["dynamic_world"] = dynamic_world.summary(state)
     result["society"] = society.summary(state)
+    result["language"] = symbol_language.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -195,6 +197,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 object_world.step(state)
                 dynamic_world.step(state)
                 society.step(state)
+                symbol_language.step(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
