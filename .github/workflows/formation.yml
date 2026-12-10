@@ -5,6 +5,7 @@ on:
       - formation.py
       - episodic_memory.py
       - concept_discovery.py
+      - concept_language.py
       - unity.py
       - exam.py
       - .github/workflows/formation.yml
@@ -22,4 +23,5 @@ jobs:
           python-version: '3.12'
       - run: python episodic_memory.py
       - run: python concept_discovery.py
+      - run: python concept_language.py
       - run: python formation.py
