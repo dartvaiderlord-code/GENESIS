@@ -149,3 +149,6 @@ jobs:
       - run: python observer.py --state test-state.json --output test-report.html
       - run: python episodic_memory.py
       - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'associative' in q['pairs']; assert sum(a['episodic']['episodes'] for a in q['pairs']['associative']['agents'].values())>0; print(q['pairs']['associative']['metrics'])"
+      - run: python concept_discovery.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'conceptual' in q['pairs']; assert all('concepts' in a for a in q['pairs']['conceptual']['agents'].values()); print(q['pairs']['conceptual']['metrics'])"
+      - run: python observer.py --state test-state.json --output test-report.html
