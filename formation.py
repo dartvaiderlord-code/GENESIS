@@ -19,8 +19,9 @@ import exam
 import episodic_memory as episodic
 import concept_discovery as concepts
 import concept_language as words
+import social_learning as teach
 
-POLICIES=("adaptive","retain","silent",episodic.POLICY,concepts.POLICY,words.POLICY)
+POLICIES=("adaptive","retain","silent",episodic.POLICY,concepts.POLICY,words.POLICY)+teach.POLICIES
 BLOCK=12
 EPOCH=48
 HORIZON=144
@@ -132,9 +133,18 @@ def tick_pair(pair,policy,w,rules,index):
         pair["goal_done"]=True
         m["achieved"]=1
     research=pair["goal_done"] or index%6 in (0,1)
-    concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY) else None
-    foreign_model=words.validated(agent,index) if policy==words.POLICY else None
+    concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY)+teach.POLICIES else None
+    foreign_model=words.validated(agent,index) if policy in (words.POLICY,)+teach.POLICIES else None
     action,reason,question=choose(agent,s,target,research,index,policy==episodic.POLICY,concept_model,foreign_model)
+    lesson=None
+    before_coverage=None
+    if policy in teach.POLICIES and index%6 in (0,1):
+        reports=teach.questions(partner,[[s,a] for a in society.ACTIONS[actor]])
+        lesson=teach.select(reports,policy,index//6)
+        action=lesson["action"]
+        reason="teaching_probe"
+        question=None
+        before_coverage=teach.coverage(partner)
     assert action in society.ACTIONS[actor]+("wait",)
     m["research"]=int(research)
     m["planned"]=int(reason=="predicted_plan")
@@ -173,10 +183,14 @@ def tick_pair(pair,policy,w,rules,index):
                 if decoded[1] in society.ACTIONS[actor]:
                     m["messages"]=1
                     peer_pred=meta.predict(partner,meta.fit(partner),decoded[0],decoded[1])[0]
-                    changed=record(partner,*decoded,actor,policy in ("adaptive",episodic.POLICY,concepts.POLICY),index)
+                    changed=record(partner,*decoded,actor,policy!="retain",index)
                     m["revisions"]+=int(changed)
                     episodic.remember(partner,*decoded,actor,index,target,None,peer_pred,changed)
-    if policy==words.POLICY and index%6 in (0,1):
+                    if lesson is not None:
+                        after_coverage=teach.coverage(partner)
+                        resolved=meta.predict(partner,meta.fit(partner),s,action)[0] is not None
+                        teach.assess(agent,lesson,before_coverage,after_coverage,resolved)
+    if policy in (words.POLICY,)+teach.POLICIES and index%6 in (0,1):
         announcement=words.exchange(agent,partner,index)
     if y==target and not pair["goal_done"]:
         pair["goal_done"]=True
@@ -187,7 +201,7 @@ def tick_pair(pair,policy,w,rules,index):
         pair["epochs"][epoch][k]+=v
     pair["trace"].append({"turn":index,"actor":actor,"before":s,"action":action,
         "target":target,"after":y,"predicted":pred,"reason":reason,
-        "question":question,"recalled_episode_ids":links,"concept_ids":concept_ids,"word_ids":word_ids,"announcement":announcement,"increments":m})
+        "question":question,"recalled_episode_ids":links,"concept_ids":concept_ids,"word_ids":word_ids,"announcement":announcement,"lesson":lesson,"increments":m})
     del pair["trace"][:-TRACE_LIMIT]
 
 
@@ -218,7 +232,7 @@ def summary(state):
                 "metrics":copy.deepcopy(pair["metrics"]),"epochs":copy.deepcopy(pair["epochs"]),
                 "agents":{a:{"own":len(m["own"]),"received":len(m["received"]),
                     "grounded_examples":len(m["examples"]),"model":meta.summary(m),
-                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"])}
+                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"]),"teaching":teach.summary(m)}
                     for a,m in pair["agents"].items()},
                 "recent":copy.deepcopy(pair["trace"][-3:])}
     return result
@@ -231,6 +245,7 @@ def self_test():
     retrievals={p:dict(retrievals=0,correct=0,wrong=0) for p in POLICIES}
     concept_totals={p:dict(used=0,correct=0,wrong=0,categories=0) for p in POLICIES}
     language_totals={p:dict(received=0,ambiguous=0,rejected=0,clarifications=0,used=0,correct=0,wrong=0,validated=0) for p in POLICIES}
+    teaching_totals={p:dict(lessons=0,unknown_before=0,resolved=0,coverage_gain=0) for p in POLICIES}
     for i in range(8):
         s=genesis.fresh()
         s["identity"]="formation-test-v40:"+str(i)
@@ -276,6 +291,10 @@ def self_test():
                 assert ls["words"]<=words.LIMIT
                 for k in language_totals[p]:
                     language_totals[p][k]+=ls[k]
+                ts=teach.summary(m)
+                assert ts["resolved"]<=ts["unknown_before"]<=ts["lessons"]
+                for k in teaching_totals[p]:
+                    teaching_totals[p][k]+=ts[k]
                 rows=society.memory(m)
                 assert len(rows)==len({(r[0],r[1]) for r in rows})<=144
         assert not s["observations"] and s["age"]==0
@@ -285,7 +304,7 @@ def self_test():
     assert aggregate["silent"]["messages"]==0
     assert all(r["wrong_messages"]==0 for r in aggregate.values())
     print("PASS: persistent shared state, unannounced changes, symbolic experience, bounded session")
-    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals,"associative_retrievals":retrievals,"concept_totals":concept_totals,"language_totals":language_totals},indent=2))
+    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals,"associative_retrievals":retrievals,"concept_totals":concept_totals,"language_totals":language_totals,"teaching_totals":teaching_totals},indent=2))
 
 
 if __name__=="__main__":
