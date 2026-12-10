@@ -15,11 +15,13 @@ import genesis
 import development
 import long_memory
 import inquiry_goals
+import generalization
 
 TASKS = society.TASKS
 BUDGET = society.BUDGET
 HISTORY_LIMIT = 6
-POLICIES = ("integrated", "raw", "silent", "development", "transfer") + inquiry_goals.POLICIES
+GOAL_POLICIES = inquiry_goals.POLICIES + (generalization.POLICY,)
+POLICIES = ("integrated", "raw", "silent", "development", "transfer") + GOAL_POLICIES
 
 
 def init(state):
@@ -82,7 +84,7 @@ def new_world(state):
             archive=init(state).get("skill_archive",{})
             pair["imported_skills"]=sum(long_memory.import_skills(agent,archive.get(actor,[]),n)
                                         for actor,agent in pair["agents"].items())
-        if policy in inquiry_goals.POLICIES:
+        if policy in GOAL_POLICIES:
             pair.update({"research_turns":0,"research_resolved":0,"research_gain":0,"research_coverage":0})
         pairs[policy]=pair
     return {"id":n,"seed":seed,"tasks":tasks,"curriculum":curriculum,"pairs":pairs}
@@ -109,7 +111,7 @@ def forecast(agent,s,action):
 def tick(pair,tasks,rules,policy,curriculum):
     if pair["task"]>=len(tasks):
         return
-    if policy in ("integrated","development","transfer")+inquiry_goals.POLICIES:
+    if policy in ("integrated","development","transfer")+GOAL_POLICIES:
         ground(pair,curriculum)
     actor=pair["turn"]
     other=society.ACTORS[1-society.ACTORS.index(actor)]
@@ -122,9 +124,9 @@ def tick(pair,tasks,rules,policy,curriculum):
     own_only={"id":actor,"own":agent["own"],"received":[]}
     growth=None
     goal=None
-    researching=policy in inquiry_goals.POLICIES and pair["research_turns"]<inquiry_goals.RESEARCH_TURNS
+    researching=policy in GOAL_POLICIES and pair["research_turns"]<inquiry_goals.RESEARCH_TURNS
     if researching:
-        chooser=inquiry_goals.choose if policy=="goal_active" else lambda a,s:inquiry_goals.fixed(a,s,pair["research_turns"])
+        chooser=inquiry_goals.choose if policy!="goal_fixed" else lambda a,s:inquiry_goals.fixed(a,s,pair["research_turns"])
         solo_action,solo_goal=chooser(own_only,s)
         action,goal=chooser(agent,s)
         reason=goal["reason"]
@@ -134,12 +136,16 @@ def tick(pair,tasks,rules,policy,curriculum):
         solo_action,solo_reason,_=development.select(own_only,s,target,
                         BUDGET-pair["task_actions"],record=False)
         action,reason,growth=development.select(agent,s,target,BUDGET-pair["task_actions"])
+    elif policy==generalization.POLICY:
+        action,reason=generalization.choose(agent,s,target)
+        solo_action,solo_reason=generalization.choose(own_only,s,target)
     else:
         action,reason=society.choose(agent,s,target)
         solo_action,solo_reason=society.choose(own_only,s,target)
     changed=action!=solo_action
     pair["memory_changes"]+=int(changed)
-    pred=forecast(agent,s,action)
+    abstract=policy==generalization.POLICY and not researching
+    pred=(s if action=="wait" else generalization.predict(generalization.fit(society.memory(agent)),s,action)) if abstract else forecast(agent,s,action)
     novel=not any(r[0]==s and r[1]==action for r in society.memory(agent)) if action!="wait" else False
     # The forecast and provenance are fixed before executing the action.
     frame={"task":pair["task"],"actor":actor,"before":s,"target":target,
@@ -164,7 +170,7 @@ def tick(pair,tasks,rules,policy,curriculum):
     if policy!="silent" and agent["pending"]:
         row=agent["pending"][0]
         pair["attempted_messages"]+=1
-        if policy in ("integrated","development","transfer")+inquiry_goals.POLICIES:
+        if policy in ("integrated","development","transfer")+GOAL_POLICIES:
             tokens,decoded=transmit(agent["speaker"],partner["examples"],row)
             frame["tokens"]=tokens
             frame["decoded"]=decoded
@@ -189,6 +195,8 @@ def tick(pair,tasks,rules,policy,curriculum):
         frame["research_outcome"]=outcome
         pair["research_resolved"]+=int(outcome["question_resolved"])
         pair["research_gain"]+=outcome["gain"]
+    if abstract:
+        frame["representation"]="learned_projection"
     frame["after"]=y
     frame["prediction_correct"]=None if pred is None else pred==y
     pair["trace"].append(frame)
@@ -262,7 +270,9 @@ def step(state):
                 archive[actor]=long_memory.export_skills(agent,w["id"],archive.get(actor,[]))
         if all(p in w["pairs"] for p in inquiry_goals.POLICIES):
             goals=inner.setdefault("goal_totals",{})
-            for policy in inquiry_goals.POLICIES:
+            for policy in GOAL_POLICIES:
+                if policy not in w["pairs"]:
+                    continue
                 pair=w["pairs"][policy]
                 total=goals.setdefault(policy,{"worlds":0,"research_turns":0,
                     "questions_resolved":0,"research_gain":0,"coverage_after_research":0,
@@ -302,7 +312,10 @@ def summary(state):
             "goal_active":None if not w or "goal_active" not in w["pairs"] else
                 {p:{**{k:w["pairs"][p][k] for k in ("research_turns","research_resolved","research_gain","research_coverage")},
                     "recent":copy.deepcopy([t for t in w["pairs"][p]["trace"] if "research_goal" in t][-3:])}
-                    for p in inquiry_goals.POLICIES},
+                    for p in GOAL_POLICIES if p in w["pairs"]},
+            "abstraction_active":None if not w or generalization.POLICY not in w["pairs"] else
+                {a:generalization.describe(generalization.fit(society.memory(m)))
+                 for a,m in w["pairs"][generalization.POLICY]["agents"].items()},
             "skill_archive":copy.deepcopy(inner.get("skill_archive",{})),
             "transfer_active":None if not w or "transfer" not in w["pairs"] else
                 {"imported_skills":w["pairs"]["transfer"]["imported_skills"],
@@ -352,8 +365,11 @@ def self_test():
                        for r in development.init(a)["skills"].values())
     assert q["development_totals"]["decisions"]==q["totals"]["development"]["actions"]
     for p,r in q["totals"].items():
-        assert r["tasks"]==72 and r["actions"]<=72*BUDGET+(6*inquiry_goals.RESEARCH_TURNS if p in inquiry_goals.POLICIES else 0)
-        assert r["certain"]==r["correct"]
+        assert r["tasks"]==72 and r["actions"]<=72*BUDGET+(6*inquiry_goals.RESEARCH_TURNS if p in GOAL_POLICIES else 0)
+        if p!=generalization.POLICY:
+            assert r["certain"]==r["correct"]
+        else:
+            assert 0<=r["correct"]<=r["certain"]<=r["actions"]
     for w in init(s)["history"]:
         rules=dw.make_world(w["seed"])
         for policy,p in w["pairs"].items():
@@ -370,8 +386,14 @@ def self_test():
         assert r["tasks"]==72 and r["task_actions"]<=72*BUDGET
         assert r["coverage_after_research"]<=6*2*len(dw.STATES)*len(dw.ACTIONS)
     assert q["goal_totals"]["goal_active"]["questions_resolved"]>0
+    assert q["totals"][generalization.POLICY]["wrong_messages"]==0
+    assert q["totals"][generalization.POLICY]["novel_predictions"]>0
     for w in init(s)["history"]:
-        for p in inquiry_goals.POLICIES:
+        a=w["pairs"]["goal_active"]["trace"][:inquiry_goals.RESEARCH_TURNS]
+        b=w["pairs"][generalization.POLICY]["trace"][:inquiry_goals.RESEARCH_TURNS]
+        assert a==b
+    for w in init(s)["history"]:
+        for p in GOAL_POLICIES:
             pair=w["pairs"][p]
             rows=[t for t in pair["trace"] if "research_goal" in t]
             assert len(rows)==inquiry_goals.RESEARCH_TURNS
