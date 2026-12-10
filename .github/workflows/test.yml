@@ -173,3 +173,6 @@ jobs:
       - run: python generation_exam.py
       - run: python -c "import genesis,generation_exam; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=generation_exam.summary(s); assert q['worlds']>=9; print(q['totals'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python reason_core.py
+      - run: python -c "import genesis,reason_core; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=reason_core.summary(s); assert q['worlds']>=9; print(q['totals'])"
+      - run: python observer.py --state test-state.json --output test-report.html
