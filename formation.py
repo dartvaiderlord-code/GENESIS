@@ -168,7 +168,7 @@ def tick_pair(pair,policy,w,rules,index):
         question=None
         before_coverage=teach.coverage(partner)
     imagined=None
-    if policy in (future.POLICY,priorities.POLICY) and not research:
+    if policy in (future.POLICY,)+PROFILE_POLICIES and not research:
         def predictor(a,f,s,act):
             return words.forecast(a,concept_model,foreign_model,f,s,act)[0]
         depth=min(future.DEPTH,BLOCK-index%BLOCK)
