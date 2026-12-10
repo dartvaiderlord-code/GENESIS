@@ -21,8 +21,9 @@ import concept_discovery as concepts
 import concept_language as words
 import social_learning as teach
 import future_simulation as future
+import cognitive_priorities as priorities
 
-TEACHING_POLICIES=teach.POLICIES+(future.POLICY,)
+TEACHING_POLICIES=teach.POLICIES+(future.POLICY,priorities.POLICY)
 
 POLICIES=("adaptive","retain","silent",episodic.POLICY,concepts.POLICY,words.POLICY)+TEACHING_POLICIES
 BLOCK=12
@@ -136,12 +137,24 @@ def tick_pair(pair,policy,w,rules,index):
         pair["goal_done"]=True
         m["achieved"]=1
     research=pair["goal_done"] or index%6 in (0,1)
+    decision=None
+    own_before=peer_before=None
+    if policy==priorities.POLICY:
+        decision=priorities.choose(agent,pair["goal_done"],BLOCK-index%BLOCK)
+        research=decision["mode"]!="solve"
+        own_before=teach.coverage(agent)
+        peer_before=teach.coverage(partner)
+    was_done=pair["goal_done"]
     concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY)+TEACHING_POLICIES else None
     foreign_model=words.validated(agent,index) if policy in (words.POLICY,)+TEACHING_POLICIES else None
     action,reason,question=choose(agent,s,target,research,index,policy==episodic.POLICY,concept_model,foreign_model)
     lesson=None
     before_coverage=None
-    if policy in TEACHING_POLICIES and index%6 in (0,1):
+    if decision is not None and decision["mode"]=="recheck":
+        action=min(society.ACTIONS[actor],key=lambda a:(agent["last_probe"].get(a,-1),a))
+        reason="priority_recheck"
+        question={"question":{"state":s,"action":action}}
+    if (decision is not None and decision["mode"]=="teach") or (decision is None and policy in TEACHING_POLICIES and index%6 in (0,1)):
         reports=teach.questions(partner,[[s,a] for a in society.ACTIONS[actor]])
         lesson=teach.select(reports,"teaching_fixed" if policy==future.POLICY else policy,index//6)
         action=lesson["action"]
@@ -149,7 +162,7 @@ def tick_pair(pair,policy,w,rules,index):
         question=None
         before_coverage=teach.coverage(partner)
     imagined=None
-    if policy==future.POLICY and not research:
+    if policy in (future.POLICY,priorities.POLICY) and not research:
         def predictor(a,f,s,act):
             return words.forecast(a,concept_model,foreign_model,f,s,act)[0]
         action,imagined=future.imagine(agent,s,target,action,predictor,depth=min(future.DEPTH,BLOCK-index%BLOCK))
@@ -208,13 +221,21 @@ def tick_pair(pair,policy,w,rules,index):
     if y==target and not pair["goal_done"]:
         pair["goal_done"]=True
         m["achieved"]=1
+    if decision is not None:
+        distance_before=sum(a!=b for a,b in zip(dw.decode(s),dw.decode(target)))
+        distance_after=sum(a!=b for a,b in zip(dw.decode(y),dw.decode(target)))
+        progress=0 if was_done else distance_before-distance_after
+        feedback={"goal_achieved":not was_done and pair["goal_done"],"progress":progress,
+            "own_gain":teach.coverage(agent)-own_before,"peer_gain":teach.coverage(partner)-peer_before,
+            "wrong":pred is not None and pred!=y}
+        priorities.account(agent,decision,priorities.utility(**feedback),feedback)
     pair["current"]=y
     for k,v in m.items():
         pair["metrics"][k]+=v
         pair["epochs"][epoch][k]+=v
     pair["trace"].append({"turn":index,"actor":actor,"before":s,"action":action,
         "target":target,"after":y,"predicted":pred,"reason":reason,
-        "question":question,"recalled_episode_ids":links,"concept_ids":concept_ids,"word_ids":word_ids,"announcement":announcement,"lesson":lesson,"imagined":imagined,"increments":m})
+        "question":question,"recalled_episode_ids":links,"concept_ids":concept_ids,"word_ids":word_ids,"announcement":announcement,"lesson":lesson,"imagined":imagined,"priority":decision,"increments":m})
     del pair["trace"][:-TRACE_LIMIT]
 
 
@@ -245,7 +266,7 @@ def summary(state):
                 "metrics":copy.deepcopy(pair["metrics"]),"epochs":copy.deepcopy(pair["epochs"]),
                 "agents":{a:{"own":len(m["own"]),"received":len(m["received"]),
                     "grounded_examples":len(m["examples"]),"model":meta.summary(m),
-                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"]),"teaching":teach.summary(m),"future":future.summary(m)}
+                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"]),"teaching":teach.summary(m),"future":future.summary(m),"priorities":priorities.summary(m)}
                     for a,m in pair["agents"].items()},
                 "recent":copy.deepcopy(pair["trace"][-3:])}
     return result
@@ -260,6 +281,8 @@ def self_test():
     language_totals={p:dict(received=0,ambiguous=0,rejected=0,clarifications=0,used=0,correct=0,wrong=0,validated=0) for p in POLICIES}
     teaching_totals={p:dict(lessons=0,unknown_before=0,resolved=0,coverage_gain=0) for p in POLICIES}
     future_totals={p:dict(decisions=0,changed=0,checks=0,correct=0,wrong=0,unknown=0) for p in POLICIES}
+    priority_totals={m:0 for m in priorities.MODES}
+    different_preferences=0
     for i in range(8):
         s=genesis.fresh()
         s["identity"]="formation-test-v40:"+str(i)
@@ -287,6 +310,8 @@ def self_test():
             for j,e in enumerate(r["epochs"]):
                 for k,v in e.items():
                     epoch_totals[p][j][k]+=v
+        pa=q["pairs"][priorities.POLICY]["agents"]
+        different_preferences+=int(pa["A"]["priorities"]["preferred"]["open"]!=pa["B"]["priorities"]["preferred"]["open"])
         for p,pair in init(s)["world"]["pairs"].items():
             for a,m in pair["agents"].items():
                 assert all(x["sender"]==a for x in m["own"])
@@ -314,6 +339,12 @@ def self_test():
                 assert len(fs["recent"])<=future.LIMIT
                 for k in future_totals[p]:
                     future_totals[p][k]+=fs[k]
+                ps=priorities.summary(m)
+                assert ps["decisions"]==sum(v["count"] for r in ps["contexts"].values() for v in r.values())
+                if p==priorities.POLICY:
+                    assert ps["decisions"]==HORIZON//2
+                    for mode in priorities.MODES:
+                        priority_totals[mode]+=sum(r[mode]["count"] for r in ps["contexts"].values())
                 rows=society.memory(m)
                 assert len(rows)==len({(r[0],r[1]) for r in rows})<=144
         assert not s["observations"] and s["age"]==0
@@ -323,7 +354,7 @@ def self_test():
     assert aggregate["silent"]["messages"]==0
     assert all(r["wrong_messages"]==0 for r in aggregate.values())
     print("PASS: persistent shared state, unannounced changes, symbolic experience, bounded session")
-    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals,"associative_retrievals":retrievals,"concept_totals":concept_totals,"language_totals":language_totals,"teaching_totals":teaching_totals,"future_totals":future_totals},indent=2))
+    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals,"associative_retrievals":retrievals,"concept_totals":concept_totals,"language_totals":language_totals,"teaching_totals":teaching_totals,"future_totals":future_totals,"priority_totals":priority_totals,"different_preferences":different_preferences},indent=2))
 
 
 if __name__=="__main__":
