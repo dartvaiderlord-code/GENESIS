@@ -71,7 +71,7 @@ def predict(agent,fitted,s,a):
     return p,name,[]
 
 
-def choose(agent,start,target):
+def choose(agent,start,target,predictor=None):
     fitted=meta.fit(agent)
     actor=agent["id"]
     queue=deque([(start,actor,())])
@@ -87,7 +87,7 @@ def choose(agent,start,target):
                 p=s
                 options={s}
             else:
-                p,name,_=predict(agent,fitted,s,a)
+                p,name,_=(predictor or predict)(agent,fitted,s,a)
                 options=dw.possible(fitted[0],s,a) if name=="structured" else set(dw.STATES)
             if p is not None:
                 if (p,other) not in seen:
