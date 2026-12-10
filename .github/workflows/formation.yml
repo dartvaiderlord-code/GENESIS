@@ -8,6 +8,7 @@ on:
       - concept_language.py
       - social_learning.py
       - future_simulation.py
+      - cognitive_priorities.py
       - unity.py
       - exam.py
       - .github/workflows/formation.yml
@@ -28,4 +29,5 @@ jobs:
       - run: python concept_language.py
       - run: python social_learning.py
       - run: python future_simulation.py
+      - run: python cognitive_priorities.py
       - run: python formation.py
