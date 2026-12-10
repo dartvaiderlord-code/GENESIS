@@ -144,3 +144,6 @@ jobs:
       - run: python exam.py
       - run: python -c "import genesis,exam; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=exam.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python formation.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert q['steps']>=9; assert q['pairs']['adaptive']['metrics']['turns']==q['steps']; print(q['pairs']['adaptive']['metrics'])"
+      - run: python observer.py --state test-state.json --output test-report.html
