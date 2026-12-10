@@ -6,6 +6,7 @@ on:
       - episodic_memory.py
       - concept_discovery.py
       - concept_language.py
+      - social_learning.py
       - unity.py
       - exam.py
       - .github/workflows/formation.yml
@@ -24,4 +25,5 @@ jobs:
       - run: python episodic_memory.py
       - run: python concept_discovery.py
       - run: python concept_language.py
+      - run: python social_learning.py
       - run: python formation.py
