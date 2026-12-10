@@ -136,8 +136,8 @@ def tick_pair(pair,policy,w,rules,index):
         pair["goal_done"]=True
         m["achieved"]=1
     research=pair["goal_done"] or index%6 in (0,1)
-    concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY)+teach.POLICIES else None
-    foreign_model=words.validated(agent,index) if policy in (words.POLICY,)+teach.POLICIES else None
+    concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY)+TEACHING_POLICIES else None
+    foreign_model=words.validated(agent,index) if policy in (words.POLICY,)+TEACHING_POLICIES else None
     action,reason,question=choose(agent,s,target,research,index,policy==episodic.POLICY,concept_model,foreign_model)
     lesson=None
     before_coverage=None
@@ -203,7 +203,7 @@ def tick_pair(pair,policy,w,rules,index):
                         after_coverage=teach.coverage(partner)
                         resolved=meta.predict(partner,meta.fit(partner),s,action)[0] is not None
                         teach.assess(agent,lesson,before_coverage,after_coverage,resolved)
-    if policy in (words.POLICY,)+teach.POLICIES and index%6 in (0,1):
+    if policy in (words.POLICY,)+TEACHING_POLICIES and index%6 in (0,1):
         announcement=words.exchange(agent,partner,index)
     if y==target and not pair["goal_done"]:
         pair["goal_done"]=True
