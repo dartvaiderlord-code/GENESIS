@@ -18,6 +18,9 @@ def export_skills(agent,world,previous=()):
     for row in previous:
         records[(row["actor"],tuple(row["actions"]))]=copy.deepcopy(row)
     for row in development.available(agent):
+        # Imported frequency is a prior, not evidence from this world.
+        if row.get("source_worlds") and row["examples"]<=2:
+            continue
         key=(row["actor"],tuple(row["actions"]))
         record=records.setdefault(key,{"actor":row["actor"],"actions":row["actions"][:],
             "source_worlds":[],"last_world":world})
