@@ -147,3 +147,5 @@ jobs:
       - run: python formation.py
       - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert q['steps']>=9; assert q['pairs']['adaptive']['metrics']['turns']==q['steps']; print(q['pairs']['adaptive']['metrics'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python episodic_memory.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'associative' in q['pairs']; assert sum(a['episodic']['episodes'] for a in q['pairs']['associative']['agents'].values())>0; print(q['pairs']['associative']['metrics'])"
