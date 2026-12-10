@@ -1,0 +1,19 @@
+name: Future simulation
+on:
+  push:
+    paths:
+      - future_simulation.py
+      - .github/workflows/future-simulation.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python future_simulation.py
