@@ -16,8 +16,9 @@ import unity
 import metacognition as meta
 import inquiry_goals
 import exam
+import episodic_memory as episodic
 
-POLICIES=("adaptive","retain","silent")
+POLICIES=("adaptive","retain","silent",episodic.POLICY)
 BLOCK=12
 EPOCH=48
 HORIZON=144
@@ -89,7 +90,7 @@ def record(agent,s,a,y,source,revise,tick):
     return changed
 
 
-def choose(agent,s,target,research,tick):
+def choose(agent,s,target,research,tick,associative=False):
     if research:
         a,question=inquiry_goals.choose(agent,s)
         if a!="wait":
@@ -99,7 +100,7 @@ def choose(agent,s,target,research,tick):
         a=min(society.ACTIONS[agent["id"]],key=lambda x:(
             agent["last_probe"].get(x,-1),x))
         return a,"recheck",{"question":{"state":s,"action":a}}
-    a,reason=meta.choose(agent,s,target)
+    a,reason=(episodic.choose if associative else meta.choose)(agent,s,target)
     return a,reason,None
 
 
@@ -122,15 +123,24 @@ def tick_pair(pair,policy,w,rules,index):
         pair["goal_done"]=True
         m["achieved"]=1
     research=pair["goal_done"] or index%6 in (0,1)
-    action,reason,question=choose(agent,s,target,research,index)
+    action,reason,question=choose(agent,s,target,research,index,policy==episodic.POLICY)
     assert action in society.ACTIONS[actor]+("wait",)
     m["research"]=int(research)
     m["planned"]=int(reason=="predicted_plan")
-    pred=s if action=="wait" else meta.predict(agent,meta.fit(agent),s,action)[0]
+    links=[]
+    if action=="wait":
+        pred=s
+    elif policy==episodic.POLICY:
+        pred,_,links=episodic.predict(agent,meta.fit(agent),s,action)
+    else:
+        pred=meta.predict(agent,meta.fit(agent),s,action)[0]
     y=s if action=="wait" else rules[action][s]
     if action!="wait":
         m["unknown" if pred is None else "correct" if pred==y else "wrong"]=1
-        m["revisions"]+=int(record(agent,s,action,y,actor,policy!="retain",index))
+        changed=record(agent,s,action,y,actor,policy!="retain",index)
+        m["revisions"]+=int(changed)
+        episodic.account(agent,links,pred,y)
+        episodic.remember(agent,s,action,y,actor,index,target,question,pred,changed)
         agent["last_probe"][action]=index
         if policy!="silent":
             tokens,decoded=unity.transmit(agent["speaker"],partner["examples"],[s,action,y])
@@ -142,7 +152,10 @@ def tick_pair(pair,policy,w,rules,index):
                 m["wrong_messages"]=int(decoded!=[s,action,y])
                 if decoded[1] in society.ACTIONS[actor]:
                     m["messages"]=1
-                    m["revisions"]+=int(record(partner,*decoded,actor,policy=="adaptive",index))
+                    peer_pred=meta.predict(partner,meta.fit(partner),decoded[0],decoded[1])[0]
+                    changed=record(partner,*decoded,actor,policy in ("adaptive",episodic.POLICY),index)
+                    m["revisions"]+=int(changed)
+                    episodic.remember(partner,*decoded,actor,index,target,None,peer_pred,changed)
     if y==target and not pair["goal_done"]:
         pair["goal_done"]=True
         m["achieved"]=1
@@ -152,7 +165,7 @@ def tick_pair(pair,policy,w,rules,index):
         pair["epochs"][epoch][k]+=v
     pair["trace"].append({"turn":index,"actor":actor,"before":s,"action":action,
         "target":target,"after":y,"predicted":pred,"reason":reason,
-        "question":question,"increments":m})
+        "question":question,"recalled_episode_ids":links,"increments":m})
     del pair["trace"][:-TRACE_LIMIT]
 
 
@@ -183,7 +196,7 @@ def summary(state):
                 "metrics":copy.deepcopy(pair["metrics"]),"epochs":copy.deepcopy(pair["epochs"]),
                 "agents":{a:{"own":len(m["own"]),"received":len(m["received"]),
                     "grounded_examples":len(m["examples"]),"model":meta.summary(m),
-                    "recent_revisions":copy.deepcopy(m["recent_revisions"])}
+                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m)}
                     for a,m in pair["agents"].items()},
                 "recent":copy.deepcopy(pair["trace"][-3:])}
     return result
@@ -193,6 +206,7 @@ def self_test():
     from unittest.mock import patch
     aggregate={p:counts() for p in POLICIES}
     epoch_totals={p:[counts() for _ in range(3)] for p in POLICIES}
+    retrievals={p:dict(retrievals=0,correct=0,wrong=0) for p in POLICIES}
     for i in range(8):
         s=genesis.fresh()
         s["identity"]="formation-test-v40:"+str(i)
@@ -224,6 +238,11 @@ def self_test():
             for a,m in pair["agents"].items():
                 assert all(x["sender"]==a for x in m["own"])
                 assert all(x["sender"]!=a for x in m["received"])
+                episode_summary=episodic.summary(m)
+                assert episode_summary["episodes"]<=episodic.LIMIT
+                assert episode_summary["retrievals"]==episode_summary["correct"]+episode_summary["wrong"]
+                for k in retrievals[p]:
+                    retrievals[p][k]+=episode_summary[k]
                 rows=society.memory(m)
                 assert len(rows)==len({(r[0],r[1]) for r in rows})<=144
         assert not s["observations"] and s["age"]==0
@@ -233,7 +252,7 @@ def self_test():
     assert aggregate["silent"]["messages"]==0
     assert all(r["wrong_messages"]==0 for r in aggregate.values())
     print("PASS: persistent shared state, unannounced changes, symbolic experience, bounded session")
-    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals},indent=2))
+    print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals,"associative_retrievals":retrievals},indent=2))
 
 
 if __name__=="__main__":
