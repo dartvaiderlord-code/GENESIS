@@ -138,3 +138,6 @@ jobs:
       - run: python concept_hierarchy.py
       - run: python -c "import genesis,concept_hierarchy; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=concept_hierarchy.summary(s); assert q['worlds']>=9; assert q['planning_totals']['hierarchy']['requests']>0; print(q['planning_totals'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python functional_self.py
+      - run: python -c "import genesis,functional_self; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=functional_self.summary(s); assert q['steps']>=9; assert q['worlds']>=1; print(q['totals'])"
+      - run: python observer.py --state test-state.json --output test-report.html
