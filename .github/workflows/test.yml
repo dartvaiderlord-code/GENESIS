@@ -161,3 +161,6 @@ jobs:
       - run: python future_simulation.py
       - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'imagination' in q['pairs']; assert all('future' in a for a in q['pairs']['imagination']['agents'].values()); print(q['pairs']['imagination']['metrics'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python cognitive_priorities.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); a=q['pairs']['motivated']['agents']; assert sum(x['priorities']['decisions'] for x in a.values())==q['steps']; print(q['pairs']['motivated']['metrics'])"
+      - run: python observer.py --state test-state.json --output test-report.html
