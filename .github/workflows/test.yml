@@ -108,3 +108,6 @@ jobs:
       - run: python society.py
       - run: python -c "import genesis,society; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=society.summary(s); assert q['steps']>=9; assert q['active'] is not None; assert q['active']['pairs']['silent']['messages']==0; print(q['active']['pairs']['exchange']['memory'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python symbol_language.py
+      - run: python -c "import genesis,symbol_language; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=symbol_language.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['received_examples'])"
+      - run: python observer.py --state test-state.json --output test-report.html
