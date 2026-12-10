@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - future_simulation.py
+      - formation.py
       - .github/workflows/future-simulation.yml
   workflow_dispatch:
 jobs:
@@ -16,4 +17,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -c "import genesis,formation; s=genesis.fresh(); s['identity']='formation-smoke-v45'; [formation.step(s) for _ in range(24)]; q=formation.summary(s); a=q['pairs']['imagination']['agents']; assert sum(x['future']['decisions'] for x in a.values())>0; print('PASS: imagined decisions with integrated concepts')"
       - run: python future_simulation.py
