@@ -102,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 2.9</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 3.0</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -138,6 +138,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Общество: два агента</h2><p>Общий моделируемый мир, раздельный опыт, обмен наблюдениями и сравнение с парой без общения.</p><div class="panel"><pre>"""+esc(json.dumps(s["society"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Язык: изучение символов партнёра</h2><p>Раздельные словари, примеры заземления значений и проверка новых комбинаций. Грамматика задана экспериментом.</p><div class="panel"><pre>"""+esc(json.dumps(s["language"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Единое когнитивное ядро</h2><p>Модель мира, символические сообщения, прогнозы собственных действий и сравнение решений с исключённым опытом партнёра. Только симуляция.</p><div class="panel"><pre>"""+esc(json.dumps(s["unity"], ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Развитие навыков и выбор стратегии</h2><p>Составные фрагменты ранее построенных планов, выбор поискового метода по прошлым сравнениям и его влияние на действия.</p><div class="panel"><pre>"""+esc(json.dumps({"completed":s["unity"]["development_totals"],"active":s["unity"]["development_active"]}, ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
