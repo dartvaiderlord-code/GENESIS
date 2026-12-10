@@ -125,6 +125,7 @@ def select(agent,start,target,budget,record=True):
         "had_skills":bool(skills),"skill_count":len(skills),
         "primitive_cost":cost(primitive),"macro_cost":cost(macro),
         "primitive":primitive,"macro":macro,"chosen_action":action,
+        "chosen_macro_uses":result["macro_uses"],
         "reference_action":reference,"changed":action!=reference}
     if not record:
         return action,reason,entry
