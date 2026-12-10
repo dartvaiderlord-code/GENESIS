@@ -39,6 +39,7 @@ import concept_hierarchy
 import functional_self
 import exam
 import formation
+import emergence
 import digital_body
 import genesis
 import teacher
@@ -133,6 +134,7 @@ def summary(state):
     result["functional_self"] = functional_self.summary(state)
     result["exam"] = exam.summary(state)
     result["formation"] = formation.summary(state)
+    result["emergence"] = emergence.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -219,6 +221,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 functional_self.step(state)
                 exam.step(state)
                 formation.step(state)
+                emergence.trial(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
