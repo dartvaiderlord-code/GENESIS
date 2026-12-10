@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - unity.py
+      - development.py
       - society.py
       - dynamic_world.py
       - symbol_language.py
@@ -19,4 +20,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python development.py
       - run: python unity.py
