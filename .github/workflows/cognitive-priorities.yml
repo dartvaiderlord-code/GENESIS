@@ -1,0 +1,21 @@
+name: Cognitive priorities
+on:
+  push:
+    paths:
+      - cognitive_priorities.py
+      - formation.py
+      - .github/workflows/cognitive-priorities.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python cognitive_priorities.py
+      - run: python -c "import genesis,formation,json; s=genesis.fresh(); s['identity']='formation-smoke-v46'; [formation.step(s) for _ in range(24)]; q=formation.summary(s); a=q['pairs']['motivated']['agents']; assert sum(x['priorities']['decisions'] for x in a.values())==24; print(json.dumps({k:v['priorities']['contexts'] for k,v in a.items()}))"
