@@ -1,0 +1,19 @@
+name: Social learning
+on:
+  push:
+    paths:
+      - social_learning.py
+      - .github/workflows/social-learning.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python social_learning.py
