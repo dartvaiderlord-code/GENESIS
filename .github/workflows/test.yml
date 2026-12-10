@@ -132,3 +132,6 @@ jobs:
       - run: python experience_profiles.py
       - run: python -c "import genesis,experience_profiles; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=experience_profiles.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['profiles'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python partner_model.py
+      - run: python -c "import genesis,partner_model; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=partner_model.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['training_done'])"
+      - run: python observer.py --state test-state.json --output test-report.html
