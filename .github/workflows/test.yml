@@ -114,3 +114,6 @@ jobs:
       - run: python unity.py
       - run: python -c "import genesis,unity,self_identity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=unity.summary(s); assert q['steps']>=9; assert q['active'] is not None; assert self_identity.sources(s)['integrated_simulation']['steps']==q['steps']; print(q['active']['pairs']['integrated']['metrics'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python development.py
+      - run: python -c "import genesis,unity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=unity.summary(s); assert q['development_active'] is not None; assert sum(a['decisions'] for a in q['development_active'].values())>0; print(q['development_active'])"
+      - run: python observer.py --state test-state.json --output test-report.html
