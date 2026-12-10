@@ -99,7 +99,7 @@ def learn(agent,path):
             inner["skills"][key]["examples"]+=1
 
 
-def select(agent,start,target,budget):
+def select(agent,start,target,budget,record=True):
     inner=init(agent)
     skills=available(agent)
     # Selection is frozen before either search; earlier same-budget
@@ -126,6 +126,8 @@ def select(agent,start,target,budget):
         "primitive_cost":cost(primitive),"macro_cost":cost(macro),
         "primitive":primitive,"macro":macro,"chosen_action":action,
         "reference_action":reference,"changed":action!=reference}
+    if not record:
+        return action,reason,entry
     inner["decisions"]+=1
     inner["macro_selected"]+=int(selected=="macro")
     inner["changed"]+=int(entry["changed"])
