@@ -36,6 +36,7 @@ import unity
 import experience_profiles
 import partner_model
 import concept_hierarchy
+import functional_self
 import digital_body
 import genesis
 import teacher
@@ -127,6 +128,7 @@ def summary(state):
     result["experience_profiles"] = experience_profiles.summary(state)
     result["partner_model"] = partner_model.summary(state)
     result["concept_hierarchy"] = concept_hierarchy.summary(state)
+    result["functional_self"] = functional_self.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -210,6 +212,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 experience_profiles.step(state)
                 partner_model.step(state)
                 concept_hierarchy.trial(state)
+                functional_self.step(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
