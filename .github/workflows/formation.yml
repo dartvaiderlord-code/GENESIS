@@ -9,6 +9,7 @@ on:
       - social_learning.py
       - future_simulation.py
       - cognitive_priorities.py
+      - behavior_profile.py
       - unity.py
       - exam.py
       - .github/workflows/formation.yml
@@ -30,4 +31,5 @@ jobs:
       - run: python social_learning.py
       - run: python future_simulation.py
       - run: python cognitive_priorities.py
+      - run: python -c "import behavior_profile; behavior_profile.self_test()"
       - run: python formation.py
