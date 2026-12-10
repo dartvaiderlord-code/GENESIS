@@ -158,3 +158,6 @@ jobs:
       - run: python social_learning.py
       - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'teaching' in q['pairs']; assert 'teaching_fixed' in q['pairs']; print(q['pairs']['teaching']['metrics'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python future_simulation.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'imagination' in q['pairs']; assert all('future' in a for a in q['pairs']['imagination']['agents'].values()); print(q['pairs']['imagination']['metrics'])"
+      - run: python observer.py --state test-state.json --output test-report.html
