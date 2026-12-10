@@ -23,7 +23,7 @@ EPOCH=48
 HORIZON=144
 TRACE_LIMIT=48
 METRICS=("turns","research","planned","correct","wrong","unknown","messages",
-         "ambiguous","revisions","goals","achieved")
+         "ambiguous","wrong_messages","revisions","goals","achieved")
 
 
 def init(state):
@@ -130,7 +130,7 @@ def tick_pair(pair,policy,w,rules,index):
     y=s if action=="wait" else rules[action][s]
     if action!="wait":
         m["unknown" if pred is None else "correct" if pred==y else "wrong"]=1
-        m["revisions"]+=int(record(agent,s,action,y,actor,policy=="adaptive",index))
+        m["revisions"]+=int(record(agent,s,action,y,actor,policy!="retain",index))
         agent["last_probe"][action]=index
         if policy!="silent":
             tokens,decoded=unity.transmit(agent["speaker"],partner["examples"],[s,action,y])
@@ -139,6 +139,7 @@ def tick_pair(pair,policy,w,rules,index):
             else:
                 # The receiver receives only decoded data. Invalid sender
                 # action labels are rejected at the protocol boundary.
+                m["wrong_messages"]=int(decoded!=[s,action,y])
                 if decoded[1] in society.ACTIONS[actor]:
                     m["messages"]=1
                     m["revisions"]+=int(record(partner,*decoded,actor,policy=="adaptive",index))
@@ -230,6 +231,7 @@ def self_test():
     assert aggregate["adaptive"]["revisions"]>0
     assert aggregate["retain"]["revisions"]==0
     assert aggregate["silent"]["messages"]==0
+    assert all(r["wrong_messages"]==0 for r in aggregate.values())
     print("PASS: persistent shared state, unannounced changes, symbolic experience, bounded session")
     print(json.dumps({"worlds":8,"totals":aggregate,"epochs":epoch_totals},indent=2))
 
