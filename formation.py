@@ -22,8 +22,11 @@ import concept_language as words
 import social_learning as teach
 import future_simulation as future
 import cognitive_priorities as priorities
+import behavior_profile as profile
 
-TEACHING_POLICIES=teach.POLICIES+(future.POLICY,priorities.POLICY)
+PROFILE_POLICIES=(priorities.POLICY,profile.POLICY)
+
+TEACHING_POLICIES=teach.POLICIES+(future.POLICY,)+PROFILE_POLICIES
 
 POLICIES=("adaptive","retain","silent",episodic.POLICY,concepts.POLICY,words.POLICY)+TEACHING_POLICIES
 BLOCK=12
@@ -139,12 +142,15 @@ def tick_pair(pair,policy,w,rules,index):
     research=pair["goal_done"] or index%6 in (0,1)
     decision=None
     own_before=peer_before=None
-    if policy==priorities.POLICY:
+    if policy in PROFILE_POLICIES:
         decision=priorities.choose(agent,pair["goal_done"],BLOCK-index%BLOCK)
         research=decision["mode"]!="solve"
         own_before=teach.coverage(agent)
         peer_before=teach.coverage(partner)
     was_done=pair["goal_done"]
+    behavior_context=profile.context(was_done,BLOCK-index%BLOCK)
+    own_forecast=profile.forecast(agent,"own",behavior_context) if policy in PROFILE_POLICIES else None
+    peer_forecast=profile.forecast(partner,"peer",behavior_context) if policy in PROFILE_POLICIES else None
     concept_model=concepts.discover(agent) if policy in (concepts.POLICY,words.POLICY)+TEACHING_POLICIES else None
     foreign_model=words.validated(agent,index) if policy in (words.POLICY,)+TEACHING_POLICIES else None
     action,reason,question=choose(agent,s,target,research,index,policy==episodic.POLICY,concept_model,foreign_model)
@@ -156,7 +162,7 @@ def tick_pair(pair,policy,w,rules,index):
         question={"question":{"state":s,"action":action}}
     if (decision is not None and decision["mode"]=="teach") or (decision is None and policy in TEACHING_POLICIES and index%6 in (0,1)):
         reports=teach.questions(partner,[[s,a] for a in society.ACTIONS[actor]])
-        lesson=teach.select(reports,"teaching_fixed" if policy in (future.POLICY,priorities.POLICY) else policy,index//6)
+        lesson=teach.select(reports,"teaching_fixed" if policy in (future.POLICY,)+PROFILE_POLICIES else policy,index//6)
         action=lesson["action"]
         reason="teaching_probe"
         question=None
@@ -165,7 +171,17 @@ def tick_pair(pair,policy,w,rules,index):
     if policy in (future.POLICY,priorities.POLICY) and not research:
         def predictor(a,f,s,act):
             return words.forecast(a,concept_model,foreign_model,f,s,act)[0]
-        action,imagined=future.imagine(agent,s,target,action,predictor,depth=min(future.DEPTH,BLOCK-index%BLOCK))
+        depth=min(future.DEPTH,BLOCK-index%BLOCK)
+        baseline=action
+        action,imagined=future.imagine(agent,s,target,baseline,predictor,depth=depth)
+        if policy==profile.POLICY:
+            # Estimate the next public context without reading the partner\x27s policy.
+            weights=profile.partner_weights(agent,profile.context(False,BLOCK-index%BLOCK-1))
+            if weights is not None:
+                before_profile=action
+                action,imagined=future.imagine(agent,s,target,baseline,predictor,depth=depth,context_weights=weights)
+                agent["profile_uses"]=agent.get("profile_uses",0)+1
+                agent["profile_changes"]=agent.get("profile_changes",0)+int(action!=before_profile)
         if action!=imagined["baseline"]:
             reason="imagined_plan"
     assert action in society.ACTIONS[actor]+("wait",)
@@ -189,6 +205,9 @@ def tick_pair(pair,policy,w,rules,index):
     if imagined is not None:
         future.account(agent,imagined,y)
     future.observe_partner(partner,action)
+    if own_forecast is not None:
+        profile.observe(agent,"own",behavior_context,action,index,own_forecast)
+        profile.observe(partner,"peer",behavior_context,action,index,peer_forecast)
     if action!="wait":
         m["unknown" if pred is None else "correct" if pred==y else "wrong"]=1
         changed=record(agent,s,action,y,actor,policy!="retain",index)
@@ -266,7 +285,7 @@ def summary(state):
                 "metrics":copy.deepcopy(pair["metrics"]),"epochs":copy.deepcopy(pair["epochs"]),
                 "agents":{a:{"own":len(m["own"]),"received":len(m["received"]),
                     "grounded_examples":len(m["examples"]),"model":meta.summary(m),
-                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"]),"teaching":teach.summary(m),"future":future.summary(m),"priorities":priorities.summary(m)}
+                    "recent_revisions":copy.deepcopy(m["recent_revisions"]),"episodic":episodic.summary(m),"concepts":concepts.summary(m),"concept_language":words.summary(m,w["turn"]),"teaching":teach.summary(m),"future":future.summary(m),"priorities":priorities.summary(m),"behavior_profile":profile.summary(m),"profile_uses":m.get("profile_uses",0),"profile_changes":m.get("profile_changes",0)}
                     for a,m in pair["agents"].items()},
                 "recent":copy.deepcopy(pair["trace"][-3:])}
     return result
