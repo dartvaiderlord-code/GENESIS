@@ -16,11 +16,12 @@ import development
 import long_memory
 import inquiry_goals
 import generalization
+import metacognition
 
 TASKS = society.TASKS
 BUDGET = society.BUDGET
 HISTORY_LIMIT = 6
-GOAL_POLICIES = inquiry_goals.POLICIES + (generalization.POLICY,)
+GOAL_POLICIES = inquiry_goals.POLICIES + (generalization.POLICY, metacognition.POLICY)
 POLICIES = ("integrated", "raw", "silent", "development", "transfer") + GOAL_POLICIES
 
 
@@ -136,6 +137,10 @@ def tick(pair,tasks,rules,policy,curriculum):
         solo_action,solo_reason,_=development.select(own_only,s,target,
                         BUDGET-pair["task_actions"],record=False)
         action,reason,growth=development.select(agent,s,target,BUDGET-pair["task_actions"])
+    elif policy==metacognition.POLICY:
+        own_only["metacognition"]=metacognition.init(agent)
+        action,reason=metacognition.choose(agent,s,target)
+        solo_action,solo_reason=metacognition.choose(own_only,s,target)
     elif policy==generalization.POLICY:
         action,reason=generalization.choose(agent,s,target)
         solo_action,solo_reason=generalization.choose(own_only,s,target)
@@ -146,6 +151,12 @@ def tick(pair,tasks,rules,policy,curriculum):
     pair["memory_changes"]+=int(changed)
     abstract=policy==generalization.POLICY and not researching
     pred=(s if action=="wait" else generalization.predict(generalization.fit(society.memory(agent)),s,action)) if abstract else forecast(agent,s,action)
+    meta=None
+    if policy==metacognition.POLICY and action!="wait":
+        candidate,selected,predictions=metacognition.predict(agent,metacognition.fit(agent),s,action)
+        meta={"selected":selected,"predictions":predictions}
+        if not researching:
+            pred=candidate
     novel=not any(r[0]==s and r[1]==action for r in society.memory(agent)) if action!="wait" else False
     # The forecast and provenance are fixed before executing the action.
     frame={"task":pair["task"],"actor":actor,"before":s,"target":target,
@@ -187,6 +198,9 @@ def tick(pair,tasks,rules,policy,curriculum):
             pair["messages"]+=int(delivered)
             agent["pending"].pop(0)
             pair["sent"]+=1
+    if meta is not None and novel:
+        metacognition.account(agent,action,meta["selected"],meta["predictions"],y)
+        frame["metacognition"]=meta
     if growth is not None:
         frame["development"]={k:growth[k] for k in ("selected","skill_count","prior_comparisons","primitive_cost","macro_cost","changed","chosen_macro_uses")}
     if researching:
@@ -285,6 +299,15 @@ def step(state):
                 total["tasks"]+=TASKS
                 total["solved"]+=pair["solved"]
                 total["task_actions"]+=pair["actions"]-pair["research_turns"]
+        if metacognition.POLICY in w["pairs"]:
+            totals=inner.setdefault("meta_totals",{"selected":{n:0 for n in metacognition.NAMES},
+                "switches":0,"disagreements":0,"evaluated":0,"errors":0})
+            for a in w["pairs"][metacognition.POLICY]["agents"].values():
+                q=metacognition.summary(a)
+                for k in ("switches","disagreements","evaluated","errors"):
+                    totals[k]+=q[k]
+                for n in metacognition.NAMES:
+                    totals["selected"][n]+=q["selected"][n]
         inner["history"].append(copy.deepcopy(w))
         del inner["history"][:-HISTORY_LIMIT]
         inner["worlds"]+=1
@@ -313,6 +336,9 @@ def summary(state):
                 {p:{**{k:w["pairs"][p][k] for k in ("research_turns","research_resolved","research_gain","research_coverage")},
                     "recent":copy.deepcopy([t for t in w["pairs"][p]["trace"] if "research_goal" in t][-3:])}
                     for p in GOAL_POLICIES if p in w["pairs"]},
+            "meta_totals":copy.deepcopy(inner.get("meta_totals",{})),
+            "meta_active":None if not w or metacognition.POLICY not in w["pairs"] else
+                {a:metacognition.summary(m) for a,m in w["pairs"][metacognition.POLICY]["agents"].items()},
             "abstraction_active":None if not w or generalization.POLICY not in w["pairs"] else
                 {a:generalization.describe(generalization.fit(society.memory(m)))
                  for a,m in w["pairs"][generalization.POLICY]["agents"].items()},
@@ -366,7 +392,7 @@ def self_test():
     assert q["development_totals"]["decisions"]==q["totals"]["development"]["actions"]
     for p,r in q["totals"].items():
         assert r["tasks"]==72 and r["actions"]<=72*BUDGET+(6*inquiry_goals.RESEARCH_TURNS if p in GOAL_POLICIES else 0)
-        if p!=generalization.POLICY:
+        if p not in (generalization.POLICY,metacognition.POLICY):
             assert r["certain"]==r["correct"]
         else:
             assert 0<=r["correct"]<=r["certain"]<=r["actions"]
@@ -386,6 +412,9 @@ def self_test():
         assert r["tasks"]==72 and r["task_actions"]<=72*BUDGET
         assert r["coverage_after_research"]<=6*2*len(dw.STATES)*len(dw.ACTIONS)
     assert q["goal_totals"]["goal_active"]["questions_resolved"]>0
+    assert q["meta_totals"]["evaluated"]>0
+    assert sum(q["meta_totals"]["selected"].values())==q["meta_totals"]["evaluated"]
+    assert q["totals"][metacognition.POLICY]["wrong_messages"]==0
     assert q["totals"][generalization.POLICY]["wrong_messages"]==0
     assert q["totals"][generalization.POLICY]["novel_predictions"]>0
     for w in init(s)["history"]:
