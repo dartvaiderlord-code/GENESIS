@@ -42,9 +42,9 @@ def speak(agent,referent,learn=True):
 
 
 def valid_message(message):
-    return isinstance(message,list) and len(message)==3 and len(set(message))==3 and all(
+    return isinstance(message,list) and len(message)==3 and all(
         isinstance(t,str) and len(t)==5 and t[0]=="g" and
-        all(c in "0123456789abcdef" for c in t[1:]) for t in message)
+        all(c in "0123456789abcdef" for c in t[1:]) for t in message) and len(set(message))==3
 
 
 def bindings(examples):
