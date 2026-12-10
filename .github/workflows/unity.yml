@@ -4,6 +4,7 @@ on:
     paths:
       - unity.py
       - development.py
+      - long_memory.py
       - society.py
       - dynamic_world.py
       - symbol_language.py
@@ -21,4 +22,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python development.py
+      - run: python long_memory.py
       - run: python unity.py
