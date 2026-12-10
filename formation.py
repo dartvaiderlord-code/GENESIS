@@ -156,7 +156,7 @@ def tick_pair(pair,policy,w,rules,index):
         question={"question":{"state":s,"action":action}}
     if (decision is not None and decision["mode"]=="teach") or (decision is None and policy in TEACHING_POLICIES and index%6 in (0,1)):
         reports=teach.questions(partner,[[s,a] for a in society.ACTIONS[actor]])
-        lesson=teach.select(reports,"teaching_fixed" if policy==future.POLICY else policy,index//6)
+        lesson=teach.select(reports,"teaching_fixed" if policy in (future.POLICY,priorities.POLICY) else policy,index//6)
         action=lesson["action"]
         reason="teaching_probe"
         question=None
