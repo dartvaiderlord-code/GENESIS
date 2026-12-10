@@ -135,3 +135,6 @@ jobs:
       - run: python partner_model.py
       - run: python -c "import genesis,partner_model; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=partner_model.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['training_done'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python concept_hierarchy.py
+      - run: python -c "import genesis,concept_hierarchy; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=concept_hierarchy.summary(s); assert q['worlds']>=9; assert q['planning_totals']['hierarchy']['requests']>0; print(q['planning_totals'])"
+      - run: python observer.py --state test-state.json --output test-report.html
