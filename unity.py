@@ -13,11 +13,12 @@ import society
 import symbol_language as lang
 import genesis
 import development
+import long_memory
 
 TASKS = society.TASKS
 BUDGET = society.BUDGET
 HISTORY_LIMIT = 6
-POLICIES = ("integrated", "raw", "silent", "development")
+POLICIES = ("integrated", "raw", "silent", "development", "transfer")
 
 
 def init(state):
@@ -76,6 +77,10 @@ def new_world(state):
             agent["speaker"]=lang.speaker(seed+":"+actor)
             agent["examples"]=[]
             agent["pending"]=[]
+        if policy=="transfer":
+            archive=init(state).get("skill_archive",{})
+            pair["imported_skills"]=sum(long_memory.import_skills(agent,archive.get(actor,[]),n)
+                                        for actor,agent in pair["agents"].items())
         pairs[policy]=pair
     return {"id":n,"seed":seed,"tasks":tasks,"curriculum":curriculum,"pairs":pairs}
 
@@ -101,7 +106,7 @@ def forecast(agent,s,action):
 def tick(pair,tasks,rules,policy,curriculum):
     if pair["task"]>=len(tasks):
         return
-    if policy in ("integrated","development"):
+    if policy in ("integrated","development","transfer"):
         ground(pair,curriculum)
     actor=pair["turn"]
     other=society.ACTORS[1-society.ACTORS.index(actor)]
@@ -113,7 +118,7 @@ def tick(pair,tasks,rules,policy,curriculum):
     # already learned skills and strategy history.
     own_only={"id":actor,"own":agent["own"],"received":[]}
     growth=None
-    if policy=="development":
+    if policy in ("development","transfer"):
         own_only["development"]=development.init(agent)
         solo_action,solo_reason,_=development.select(own_only,s,target,
                         BUDGET-pair["task_actions"],record=False)
@@ -148,7 +153,7 @@ def tick(pair,tasks,rules,policy,curriculum):
     if policy!="silent" and agent["pending"]:
         row=agent["pending"][0]
         pair["attempted_messages"]+=1
-        if policy in ("integrated","development"):
+        if policy in ("integrated","development","transfer"):
             tokens,decoded=transmit(agent["speaker"],partner["examples"],row)
             frame["tokens"]=tokens
             frame["decoded"]=decoded
@@ -166,7 +171,7 @@ def tick(pair,tasks,rules,policy,curriculum):
             agent["pending"].pop(0)
             pair["sent"]+=1
     if growth is not None:
-        frame["development"]={k:growth[k] for k in ("selected","skill_count","prior_comparisons","primitive_cost","macro_cost","changed")}
+        frame["development"]={k:growth[k] for k in ("selected","skill_count","prior_comparisons","primitive_cost","macro_cost","changed","chosen_macro_uses")}
     frame["after"]=y
     frame["prediction_correct"]=None if pred is None else pred==y
     pair["trace"].append(frame)
@@ -209,6 +214,27 @@ def step(state):
                 q=development.summary(a)
                 for k in growth:
                     growth[k]+=q[k]
+        if "transfer" in w["pairs"]:
+            pair=w["pairs"]["transfer"]
+            archive=inner.setdefault("skill_archive",{})
+            comparison=inner.setdefault("transfer_totals",{"worlds":0,"imported_skills":0,
+                "transfer_solved":0,"fresh_solved":0,"transfer_actions":0,"fresh_actions":0,
+                "macro_uses":0,"better_worlds":0,"worse_worlds":0})
+            if pair["imported_skills"]:
+                reference=w["pairs"]["development"]
+                comparison["worlds"]+=1
+                comparison["imported_skills"]+=pair["imported_skills"]
+                comparison["transfer_solved"]+=pair["solved"]
+                comparison["fresh_solved"]+=reference["solved"]
+                comparison["transfer_actions"]+=pair["actions"]
+                comparison["fresh_actions"]+=reference["actions"]
+                comparison["macro_uses"]+=sum(t.get("development",{}).get("chosen_macro_uses",0) for t in pair["trace"])
+                a=(pair["solved"],-pair["actions"])
+                b=(reference["solved"],-reference["actions"])
+                comparison["better_worlds"]+=int(a>b)
+                comparison["worse_worlds"]+=int(a<b)
+            for actor,agent in pair["agents"].items():
+                archive[actor]=long_memory.export_skills(agent,w["id"],archive.get(actor,[]))
         inner["history"].append(copy.deepcopy(w))
         del inner["history"][:-HISTORY_LIMIT]
         inner["worlds"]+=1
@@ -231,6 +257,11 @@ def summary(state):
     return {"introduced_at":inner["introduced_at"],"steps":inner["steps"],
             "worlds":inner["worlds"],"totals":copy.deepcopy(inner["totals"]),"active":active,
             "development_totals":copy.deepcopy(inner.get("development_totals",{})),
+            "transfer_totals":copy.deepcopy(inner.get("transfer_totals",{})),
+            "skill_archive":copy.deepcopy(inner.get("skill_archive",{})),
+            "transfer_active":None if not w or "transfer" not in w["pairs"] else
+                {"imported_skills":w["pairs"]["transfer"]["imported_skills"],
+                 "agents":{a:development.summary(m) for a,m in w["pairs"]["transfer"]["agents"].items()}},
             "development_active":None if not w or "development" not in w["pairs"] else
                 {a:development.summary(m) for a,m in w["pairs"]["development"]["agents"].items()}}
 
@@ -264,6 +295,16 @@ def self_test():
     assert q["totals"]["integrated"]["wrong_messages"]==0
     assert q["totals"]["development"]["wrong_messages"]==0
     assert q["development_totals"]["learned"]>0
+    assert q["totals"]["transfer"]["wrong_messages"]==0
+    assert q["transfer_totals"]["worlds"]==5
+    assert q["transfer_totals"]["imported_skills"]>0
+    assert all(len(rows)<=long_memory.MAX_ARCHIVE for rows in q["skill_archive"].values())
+    first=init(s)["history"][0]["pairs"]
+    assert first["transfer"]["trace"]==first["development"]["trace"]
+    for w in init(s)["history"]:
+        for a in w["pairs"]["transfer"]["agents"].values():
+            assert all(all(n<w["id"] for n in r.get("source_worlds",[]))
+                       for r in development.init(a)["skills"].values())
     assert q["development_totals"]["decisions"]==q["totals"]["development"]["actions"]
     for p,r in q["totals"].items():
         assert r["tasks"]==72 and r["actions"]<=72*BUDGET
