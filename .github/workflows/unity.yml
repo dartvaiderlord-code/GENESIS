@@ -5,6 +5,7 @@ on:
       - unity.py
       - development.py
       - long_memory.py
+      - inquiry_goals.py
       - society.py
       - dynamic_world.py
       - symbol_language.py
@@ -23,4 +24,5 @@ jobs:
           python-version: '3.12'
       - run: python development.py
       - run: python long_memory.py
+      - run: python inquiry_goals.py
       - run: python unity.py
