@@ -33,6 +33,7 @@ import dynamic_world
 import society
 import symbol_language
 import unity
+import experience_profiles
 import digital_body
 import genesis
 import teacher
@@ -121,6 +122,7 @@ def summary(state):
     result["society"] = society.summary(state)
     result["language"] = symbol_language.summary(state)
     result["unity"] = unity.summary(state)
+    result["experience_profiles"] = experience_profiles.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -201,6 +203,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 society.step(state)
                 symbol_language.step(state)
                 unity.step(state)
+                experience_profiles.step(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
