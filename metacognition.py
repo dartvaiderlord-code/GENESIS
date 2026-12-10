@@ -66,7 +66,7 @@ def account(agent,a,selected,predictions,actual):
     del rows[:-WINDOW]
 
 
-def choose(agent,start,target):
+def choose(agent,start,target,preferences=None):
     fitted=fit(agent)
     actor=agent["id"]
     queue=deque([(start,actor,())])
@@ -80,7 +80,7 @@ def choose(agent,start,target):
         for a in society.ACTIONS[turn]+("wait",):
             if a=="wait":
                 outputs={s}
-            elif selection(agent,a)=="structured":
+            elif (preferences[a] if preferences is not None else selection(agent,a))=="structured":
                 outputs=dw.possible(fitted[0],s,a)
             else:
                 p=gen.predict(fitted[1],s,a)
