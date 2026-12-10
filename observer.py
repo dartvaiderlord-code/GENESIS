@@ -102,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 3.4</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 3.5</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -143,6 +143,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Самостоятельные исследовательские цели</h2><p>Вопросы о неизвестных переходах, выбранные исследования и изменение объёма знаний; сравнение с фиксированным расписанием.</p><div class="panel"><pre>"""+esc(json.dumps({"completed":s["unity"]["goal_totals"],"active":s["unity"]["goal_active"]}, ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Обобщение и компактные представления</h2><p>Выбранные признаки и категории для предсказания изменений свойств объектов. Гипотезы могут ошибаться; показатели сравниваются с исходной моделью мира.</p><div class="panel"><pre>"""+esc(json.dumps({"active":s["unity"]["abstraction_active"],"completed":s["unity"]["totals"].get("goal_abstract",{})}, ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Метапознание: выбор модели</h2><p>Оценки предыдущих прогнозов, расхождения между представлениями и изменение предпочтений.</p><div class="panel"><pre>"""+esc(json.dumps({"active":s["unity"]["meta_active"],"completed":s["unity"]["meta_totals"]}, ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Индивидуальность: история познания</h2><p>Различные учебные среды, одинаковые текущие знания, различия в прогнозах и решениях. Отдельный контроль переносит историю оценок между агентами.</p><div class="panel"><pre>"""+esc(json.dumps(s["experience_profiles"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
