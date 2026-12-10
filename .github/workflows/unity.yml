@@ -1,0 +1,22 @@
+name: Unified cognition
+on:
+  push:
+    paths:
+      - unity.py
+      - society.py
+      - dynamic_world.py
+      - symbol_language.py
+      - .github/workflows/unity.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python unity.py
