@@ -7,6 +7,7 @@ on:
       - long_memory.py
       - inquiry_goals.py
       - generalization.py
+      - metacognition.py
       - society.py
       - dynamic_world.py
       - symbol_language.py
@@ -27,4 +28,5 @@ jobs:
       - run: python long_memory.py
       - run: python inquiry_goals.py
       - run: python generalization.py
+      - run: python metacognition.py
       - run: python unity.py
