@@ -123,3 +123,6 @@ jobs:
       - run: python inquiry_goals.py
       - run: python -c "import genesis,unity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=unity.summary(s); assert q['goal_active'] is not None; assert q['goal_active']['goal_active']['research_turns']>0; print(q['goal_active'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python generalization.py
+      - run: python -c "import genesis,unity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=unity.summary(s); assert q['abstraction_active'] is not None; print(q['abstraction_active'])"
+      - run: python observer.py --state test-state.json --output test-report.html
