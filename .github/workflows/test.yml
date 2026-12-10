@@ -152,3 +152,6 @@ jobs:
       - run: python concept_discovery.py
       - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'conceptual' in q['pairs']; assert all('concepts' in a for a in q['pairs']['conceptual']['agents'].values()); print(q['pairs']['conceptual']['metrics'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python concept_language.py
+      - run: python -c "import genesis,formation; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=formation.summary(s); assert 'linguistic' in q['pairs']; assert all('concept_language' in a for a in q['pairs']['linguistic']['agents'].values()); print(q['pairs']['linguistic']['metrics'])"
+      - run: python observer.py --state test-state.json --output test-report.html
