@@ -13,6 +13,7 @@ import generalization as gen
 import concept_discovery as cd
 import episodic_memory as ep
 import symbol_language as lang
+import society
 
 POLICY="linguistic"
 LIMIT=24
@@ -126,6 +127,34 @@ def validated(agent,tick):
     return model
 
 
+def exchange(sender,receiver,tick):
+    # A partner can validate claims about its own actions. Announce a
+    # discovered definition, subsequently use its shorter opaque name,
+    # and resend the definition if the listener requests clarification.
+    candidates=[c for a,items in cd.discover(sender).items()
+                  if a in society.ACTIONS[receiver["id"]] for c in items]
+    if not candidates:
+        return None
+    history=sender.setdefault("concept_announcements",{})
+    c=min(candidates,key=lambda x:(history.get(word(sender["speaker"],x),-1),
+                                   word(sender["speaker"],x)))
+    token=word(sender["speaker"],c)
+    previous=history.get(token)
+    packet=offer(sender["speaker"],c,previous is not None and tick-previous<TTL//2)
+    accepted=receive(receiver,sender["id"],packet,tick)
+    clarified=False
+    if not accepted and packet["definition"] is None:
+        clarified=True
+        packet=offer(sender["speaker"],c)
+        accepted=receive(receiver,sender["id"],packet,tick)
+    if packet["definition"] is not None:
+        history[token]=tick
+    while len(history)>LIMIT:
+        del history[min(history,key=lambda k:(history[k],k))]
+    return {"word":token,"accepted":accepted,"clarified":clarified,
+            "definition_sent":packet["definition"] is not None}
+
+
 def forecast(agent,local,foreign,fitted,s,a):
     p,name,links,ids=cd.forecast(agent,local,fitted,s,a)
     if p is not None:
@@ -162,8 +191,7 @@ def benchmark():
         receiver={"id":"B","examples":[]}
         for r in lang.REFERENTS:
             receiver["examples"].append({"message":lang.speak(sender["speaker"],r),"referent":list(r)})
-        raw=copy.deepcopy(receiver)
-        local_rows=[]
+            local_rows=[]
         raw_rows=[]
         test=[]
         for a in dw.ACTIONS:
