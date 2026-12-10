@@ -1,0 +1,23 @@
+name: Partner model
+on:
+  push:
+    paths:
+      - partner_model.py
+      - experience_profiles.py
+      - metacognition.py
+      - generalization.py
+      - dynamic_world.py
+      - .github/workflows/partner-model.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python partner_model.py
