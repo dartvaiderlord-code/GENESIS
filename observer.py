@@ -102,7 +102,7 @@ article strong{display:block;font-size:26px;margin-top:5px;color:#a0e9b9}
 .scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:10px;border-bottom:1px solid #344640}
 th{color:#a1b7ad;font-size:12px}code,pre{font:12px ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap}
 details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad;font-size:12px}
-</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 4.0</p><code>"""+esc(s["identity"])+"""</code></header>
+</style></head><body><main><header><h1>GENESIS</h1><p>Лаборатория · снимок состояния 4.1</p><code>"""+esc(s["identity"])+"""</code></header>
 <h2>Индивидуальный опыт</h2><section>"""+cards+"""</section>
 <p>История эпизодов начинается с цикла """+esc(s["history_from_cycle"])+"""; более ранние наблюдения сохраняются без реконструкции эпизодов.</p>
 <h2>Вычислительная среда</h2><div class="panel"><pre>"""+esc(json.dumps(s["body"],ensure_ascii=False,indent=2))+"""</pre></div>
@@ -148,7 +148,7 @@ details{margin:8px 0}summary{cursor:pointer}footer{margin-top:24px;color:#a1b7ad
 <h2>Сложные понятия: иерархия знаний</h2><p>Выученные определения, ссылки на предыдущие понятия, проверка более длинных траекторий и составных целей.</p><div class="panel"><pre>"""+esc(json.dumps(s["concept_hierarchy"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Функциональная модель себя</h2><p>Обучение соответствиям собственных команд и эффектов, определение возможного источника изменений, оценка достижимости целей и проверка планов.</p><div class="panel"><pre>"""+esc(json.dumps(s["functional_self"], ensure_ascii=False, indent=2))+"""</pre></div>
 <h2>Экзамен: изменяющийся мир</h2><p>Проверка прогнозов на отложенных переходах до и после скрытой смены правил, пересмотр памяти и планирование с изученной моделью собственных команд.</p><div class="panel"><pre>"""+esc(json.dumps(s["exam"], ensure_ascii=False, indent=2))+"""</pre></div>
-<h2>Становление: непрерывный мир</h2><p>Два агента, непрерывное состояние среды, собственный и полученный опыт, познавательные вопросы и пересмотр знаний. Сравнение по трём эпохам.</p><div class="panel"><pre>"""+esc(json.dumps(s["formation"], ensure_ascii=False, indent=2))+"""</pre></div>
+<h2>Становление: непрерывный мир</h2><p>Два агента, непрерывное состояние среды, связанные эпизоды собственного и полученного опыта, познавательные вопросы и пересмотр знаний. Ассоциативный прогноз проверяется по фактическому результату; сравнение по трём эпохам.</p><div class="panel"><pre>"""+esc(json.dumps(s["formation"], ensure_ascii=False, indent=2))+"""</pre></div>
 <footer>Локальный статический отчёт. Метрики показывают вычислительное поведение, а не наличие сознания.</footer></main></body></html>"""
 
 
