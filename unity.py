@@ -1,0 +1,266 @@
+"""GENESIS 2.9: integrated perception, symbolic learning and action.
+
+Two local simulated agents share a finite mathematical environment. The
+language is grounded through a fixed curriculum, not a network or command
+channel. All possible actions are bounded simulated transitions.
+"""
+import copy
+import json
+import random
+
+import dynamic_world as dw
+import society
+import symbol_language as lang
+import genesis
+
+TASKS = society.TASKS
+BUDGET = society.BUDGET
+HISTORY_LIMIT = 6
+POLICIES = ("integrated", "raw", "silent")
+
+
+def init(state):
+    return state.setdefault("unity",{"introduced_at":state["age"],"steps":0,
+        "worlds":0,"active":None,"history":[],"totals":{}})
+
+
+def state_words(s):
+    a,b,p,q=dw.decode(s)
+    return [[a,p,0],[b,q,1]]
+
+
+def encode_transition(s,a,y):
+    actor=0 if a.endswith("_a") else 1
+    kind=0 if a.startswith("move") else 1
+    return state_words(s)+[[actor,kind,2]]+state_words(y)
+
+
+def decode_transition(refs):
+    if not isinstance(refs,list) or len(refs)!=5 or any(
+        not isinstance(r,list) or len(r)!=3 or any(type(x) is not int or x not in range(3) for x in r)
+        for r in refs):
+        return None
+    a,b,act,c,d=refs
+    if [a[2],b[2],act[2],c[2],d[2]]!=[0,1,2,0,1] or any(
+            x[1]>1 for x in (a,b,c,d,act)) or act[0]>1:
+        return None
+    action=("move" if act[1]==0 else "touch")+("_a" if act[0]==0 else "_b")
+    return [dw.encode([a[0],b[0],a[1],b[1]]),action,
+            dw.encode([c[0],d[0],c[1],d[1]])]
+
+
+def transmit(speaker,examples,row):
+    # Only tokens cross the communication interface. The receiver gets
+    # neither the original transition nor the speaker's dictionary.
+    message=[lang.speak(speaker,r) for r in encode_transition(*row)]
+    decoded=[lang.interpret(examples,m) for m in message]
+    return message,decode_transition(decoded)
+
+
+def new_world(state):
+    n=init(state)["worlds"]+1
+    seed=state["identity"]+":unity:"+str(n)
+    rng=random.Random(seed+":tasks")
+    tasks=[list(x) for x in rng.sample([(s,t) for s in dw.STATES
+                                       for t in dw.STATES if s!=t],TASKS)]
+    curriculum=[list(r) for r in lang.REFERENTS if sum(r)%3!=0]
+    rng.shuffle(curriculum)
+    pairs={}
+    for policy in POLICIES:
+        pair=society.new_pair(tasks)
+        pair.update({"grounded":0,"attempted_messages":0,"unresolved_messages":0,
+                     "wrong_messages":0,"memory_changes":0,"certain":0,"correct":0,
+                     "novel_predictions":0,"planned":0,"probes":0,"sent":0})
+        for actor,agent in pair["agents"].items():
+            agent["speaker"]=lang.speaker(seed+":"+actor)
+            agent["examples"]=[]
+            agent["pending"]=[]
+        pairs[policy]=pair
+    return {"id":n,"seed":seed,"tasks":tasks,"curriculum":curriculum,"pairs":pairs}
+
+
+def ground(pair,curriculum):
+    i=pair["grounded"]
+    if i>=len(curriculum):
+        return
+    r=curriculum[i]
+    for sender,receiver in (("A","B"),("B","A")):
+        message=lang.speak(pair["agents"][sender]["speaker"],r)
+        pair["agents"][receiver]["examples"].append({"message":message,"referent":r[:]})
+    pair["grounded"]+=1
+
+
+def forecast(agent,s,action):
+    if action=="wait":
+        return s
+    options=dw.possible(dw.fit(society.memory(agent),True),s,action)
+    return next(iter(options)) if len(options)==1 else None
+
+
+def tick(pair,tasks,rules,policy,curriculum):
+    if pair["task"]>=len(tasks):
+        return
+    if policy=="integrated":
+        ground(pair,curriculum)
+    actor=pair["turn"]
+    other=society.ACTORS[1-society.ACTORS.index(actor)]
+    agent=pair["agents"][actor]
+    partner=pair["agents"][other]
+    s=pair["current"]
+    target=tasks[pair["task"]][1]
+    action,reason=society.choose(agent,s,target)
+    # A same-state counterfactual removes only received evidence.
+    own_only={"id":actor,"own":agent["own"],"received":[]}
+    solo_action,solo_reason=society.choose(own_only,s,target)
+    changed=action!=solo_action
+    pair["memory_changes"]+=int(changed)
+    pred=forecast(agent,s,action)
+    novel=not any(r[0]==s and r[1]==action for r in society.memory(agent)) if action!="wait" else False
+    # The forecast and provenance are fixed before executing the action.
+    frame={"task":pair["task"],"actor":actor,"before":s,"target":target,
+           "action":action,"reason":reason,"predicted":pred,
+           "own_only_action":solo_action,"own_only_reason":solo_reason,
+           "received_evidence":len(agent["received"]),"decision_changed":changed,
+           "novel_transition":novel}
+    assert action=="wait" or action in society.ACTIONS[actor]
+    y=s if action=="wait" else rules[action][s]
+    pair["certain"]+=int(pred is not None)
+    pair["correct"]+=int(pred is not None and pred==y)
+    pair["novel_predictions"]+=int(novel and pred is not None)
+    pair["planned"]+=int(reason=="predicted_plan")
+    pair["probes"]+=int(reason=="probe")
+    if action!="wait":
+        row=[s,action,y]
+        if not any(r["transition"]==row for r in agent["own"]):
+            packet=society.report(actor,row)
+            agent["own"].append(packet)
+            if policy!="silent":
+                agent["pending"].append(row)
+    if policy!="silent" and agent["pending"]:
+        row=agent["pending"][0]
+        pair["attempted_messages"]+=1
+        if policy=="integrated":
+            tokens,decoded=transmit(agent["speaker"],partner["examples"],row)
+            frame["tokens"]=tokens
+            frame["decoded"]=decoded
+            if decoded is None:
+                pair["unresolved_messages"]+=1
+            else:
+                # The harness scores interpretation; the receiver itself
+                # is never supplied the true row as a decoding hint.
+                pair["wrong_messages"]+=int(decoded!=row)
+        else:
+            decoded=row[:]
+        if decoded is not None:
+            delivered=society.receive(partner,society.report(actor,decoded))
+            pair["messages"]+=int(delivered)
+            agent["pending"].pop(0)
+            pair["sent"]+=1
+    frame["after"]=y
+    frame["prediction_correct"]=None if pred is None else pred==y
+    pair["trace"].append(frame)
+    pair["current"]=y
+    pair["actions"]+=1
+    pair["task_actions"]+=1
+    pair["turn"]=other
+    if y==target or pair["task_actions"]==BUDGET:
+        pair["solved"]+=int(y==target)
+        pair["task"]+=1
+        pair["task_actions"]=0
+        pair["turn"]="A"
+        if pair["task"]<len(tasks):
+            pair["current"]=tasks[pair["task"]][0]
+
+
+METRICS=("solved","actions","messages","attempted_messages","unresolved_messages",
+         "wrong_messages","memory_changes","certain","correct","novel_predictions",
+         "planned","probes","grounded")
+
+
+def step(state):
+    inner=init(state)
+    if inner["active"] is None:
+        inner["active"]=new_world(state)
+    w=inner["active"]
+    rules=dw.make_world(w["seed"])
+    for policy,pair in w["pairs"].items():
+        tick(pair,w["tasks"],rules,policy,w["curriculum"])
+    inner["steps"]+=1
+    if all(p["task"]==TASKS for p in w["pairs"].values()):
+        for policy,p in w["pairs"].items():
+            total=inner["totals"].setdefault(policy,dict(tasks=0,**{k:0 for k in METRICS}))
+            total["tasks"]+=TASKS
+            for k in METRICS:
+                total[k]+=p[k]
+        inner["history"].append(copy.deepcopy(w))
+        del inner["history"][:-HISTORY_LIMIT]
+        inner["worlds"]+=1
+        inner["active"]=None
+    return inner["steps"]
+
+
+def summary(state):
+    inner=init(state)
+    w=inner["active"]
+    active=None
+    if w:
+        active={"id":w["id"],"pairs":{}}
+        for policy,p in w["pairs"].items():
+            active["pairs"][policy]={"task":p["task"],"current":dw.decode(p["current"]),
+                "turn":p["turn"],"metrics":{k:p[k] for k in METRICS},
+                "agents":{a:{"own":len(m["own"]),"received":len(m["received"]),
+                    "pending":len(m["pending"]),"grounding_examples":len(m["examples"])}
+                    for a,m in p["agents"].items()},"recent":copy.deepcopy(p["trace"][-4:])}
+    return {"introduced_at":inner["introduced_at"],"steps":inner["steps"],
+            "worlds":inner["worlds"],"totals":copy.deepcopy(inner["totals"]),"active":active}
+
+
+def self_test():
+    from unittest.mock import patch
+    for s in dw.STATES:
+        for a in dw.ACTIONS:
+            assert decode_transition(encode_transition(s,a,35-s))==[s,a,35-s]
+    speaker=lang.speaker("fixture")
+    with patch.object(dw,"make_world",side_effect=AssertionError("Communication read hidden rules")):
+        message,decoded=transmit(speaker,[],[0,"move_a",12])
+        assert decoded is None and len(message)==5
+        examples=[{"message":lang.speak(speaker,r),"referent":list(r)} for r in lang.REFERENTS
+                  if sum(r)%3!=0]
+        assert transmit(speaker,examples,[0,"move_a",12])[1]==[0,"move_a",12]
+    s=genesis.fresh()
+    s["identity"]="unity-test-v29"
+    for _ in range(5):
+        step(s)
+    restored=json.loads(json.dumps(s))
+    assert step(s)==step(restored) and s==restored
+    while init(s)["worlds"]<6:
+        step(s)
+        assert init(s)["steps"]<=6*TASKS*BUDGET
+    q=summary(s)
+    assert q["worlds"]==6
+    assert q["totals"]["integrated"]["messages"]>0
+    assert q["totals"]["integrated"]["memory_changes"]>0
+    assert q["totals"]["silent"]["messages"]==q["totals"]["silent"]["memory_changes"]==0
+    assert q["totals"]["integrated"]["wrong_messages"]==0
+    for p,r in q["totals"].items():
+        assert r["tasks"]==72 and r["actions"]<=72*BUDGET
+        assert r["certain"]==r["correct"]
+    for w in init(s)["history"]:
+        rules=dw.make_world(w["seed"])
+        for policy,p in w["pairs"].items():
+            assert p["messages"]==sum(len(a["received"]) for a in p["agents"].values())
+            for a in p["agents"].values():
+                for r in a["received"]:
+                    assert r in p["agents"][r["sender"]]["own"]
+            for t in p["trace"]:
+                assert t["after"]==(t["before"] if t["action"]=="wait" else rules[t["action"]][t["before"]])
+                if t["decision_changed"]:
+                    assert t["received_evidence"]>0
+    assert not s["observations"] and s["age"]==0
+    assert summary(json.loads(json.dumps(s)))==q
+    print("PASS: grounded communication affects planning, matched controls, persistence")
+    print(json.dumps(q,indent=2))
+
+
+if __name__=="__main__":
+    self_test()
