@@ -129,3 +129,6 @@ jobs:
       - run: python metacognition.py
       - run: python -c "import genesis,unity; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=unity.summary(s); assert q['meta_active'] is not None; assert sum(a['evaluated'] for a in q['meta_active'].values())>0; print(q['meta_active'])"
       - run: python observer.py --state test-state.json --output test-report.html
+      - run: python experience_profiles.py
+      - run: python -c "import genesis,experience_profiles; from pathlib import Path; s=genesis.load(Path('test-state.json')); q=experience_profiles.summary(s); assert q['steps']>=9; assert q['active'] is not None; print(q['active']['profiles'])"
+      - run: python observer.py --state test-state.json --output test-report.html
