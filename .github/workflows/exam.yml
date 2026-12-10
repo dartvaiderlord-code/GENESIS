@@ -1,0 +1,23 @@
+name: Changing world exam
+on:
+  push:
+    paths:
+      - exam.py
+      - metacognition.py
+      - generalization.py
+      - functional_self.py
+      - dynamic_world.py
+      - .github/workflows/exam.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python exam.py
