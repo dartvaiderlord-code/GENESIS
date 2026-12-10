@@ -1,0 +1,21 @@
+name: Behavior profile
+on:
+  push:
+    paths:
+      - behavior_profile.py
+      - formation.py
+      - future_simulation.py
+      - .github/workflows/behavior-profile.yml
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python behavior_profile.py
