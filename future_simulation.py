@@ -33,7 +33,7 @@ def observe_partner(agent,action):
     del h[:-WINDOW]
 
 
-def imagine(agent,start,target,baseline,predictor=None,uniform=False,depth=DEPTH):
+def imagine(agent,start,target,baseline,predictor=None,uniform=False,depth=DEPTH,context_weights=None):
     if not 1<=depth<=DEPTH:
         raise ValueError("Invalid horizon")
     actor=agent["id"]
@@ -43,6 +43,10 @@ def imagine(agent,start,target,baseline,predictor=None,uniform=False,depth=DEPTH
     own=society.ACTIONS[actor]+("wait",)
     foreign=society.ACTIONS[other]+("wait",)
     weights={a:1+(0 if uniform else history.count(a)) for a in foreign}
+    if context_weights is not None:
+        if set(context_weights)!=set(foreign) or any(type(v) is not int or v<1 or v>49 for v in context_weights.values()):
+            raise ValueError("Invalid bounded partner weights")
+        weights=dict(context_weights)
     total=sum(weights.values())
 
     @lru_cache(None)
