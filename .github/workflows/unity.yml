@@ -6,6 +6,7 @@ on:
       - development.py
       - long_memory.py
       - inquiry_goals.py
+      - generalization.py
       - society.py
       - dynamic_world.py
       - symbol_language.py
@@ -25,4 +26,5 @@ jobs:
       - run: python development.py
       - run: python long_memory.py
       - run: python inquiry_goals.py
+      - run: python generalization.py
       - run: python unity.py
