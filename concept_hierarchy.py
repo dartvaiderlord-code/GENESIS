@@ -121,9 +121,53 @@ def score(model,rows):
     return totals
 
 
+def plan(model,fitted,start,goal,sequences):
+    # The concept graph evaluates imagined trajectories using only the
+    # calibrated transition model. The actual environment is not read.
+    for actions in sequences:
+        s=start
+        first=None
+        for a in actions:
+            options=dw.possible(fitted,s,a)
+            if len(options)!=1:
+                break
+            s=next(iter(options))
+            if first is None:
+                first=s
+        else:
+            if evaluate(model,{"start":start,"first":first,"last":s})[goal]:
+                return list(actions)
+    return None
+
+
+def planning_test(models,rules,calibration_states,starts,sequences):
+    observations=[[s,a,rules[a][s]] for a in dw.ACTIONS for s in calibration_states]
+    fitted=dw.fit(observations,True)
+    result={p:{"requests":0,"attempted":0,"achieved":0,"failed":0,"abstained":0}
+            for p in models}
+    example=None
+    for s in starts:
+        for goal in ("changed_without_displacement","stationary_then_changed"):
+            for p,m in models.items():
+                actions=plan(m,fitted,s,goal,sequences)
+                counts=result[p]
+                counts["requests"]+=1
+                if actions is None:
+                    counts["abstained"]+=1
+                    continue
+                actual=row(rules,s,actions)
+                achieved=labels(actual)[goal]
+                counts["attempted"]+=1
+                counts["achieved"]+=int(achieved)
+                counts["failed"]+=int(not achieved)
+                if p=="hierarchy" and achieved and example is None:
+                    example={"start":s,"goal":goal,"actions":actions,"observed":actual}
+    return result,example
+
+
 def init(state):
     return state.setdefault("concept_hierarchy",{"introduced_at":state["age"],
-        "worlds":0,"steps":0,"history":[],"totals":{}})
+        "worlds":0,"steps":0,"history":[],"totals":{},"planning_totals":{}})
 
 
 def trial(state):
@@ -142,16 +186,21 @@ def trial(state):
     targets=[labels(r) for r in train]
     models={p:learn(train,targets,p=="hierarchy") for p in ("hierarchy","flat")}
     result={p:score(m,test) for p,m in models.items()}
+    planning,example=planning_test(models,target,states[:8],states[18:],longer)
     entry={"id":n,"cycle":state["age"],"training_rows":len(train),"test_rows":len(test),
            "source_states":states[:18],"target_states":states[18:],
            "source_sequence_length":3,"target_sequence_length":4,
            "changed_rules":source!=target,"models":models,
-           "depth":depth(models["hierarchy"]),"scores":result}
+           "depth":depth(models["hierarchy"]),"scores":result,"planning":planning,"planning_example":example}
     for p,scores in result.items():
         total=inner["totals"].setdefault(p,{name:{k:0 for k in scores[name]} for name in NAMES})
         for name,counts in scores.items():
             for k,v in counts.items():
                 total[name][k]+=v
+    for p,r in planning.items():
+        total=inner.setdefault("planning_totals",{}).setdefault(p,{k:0 for k in r})
+        for k,v in r.items():
+            total[k]+=v
     inner["history"].append(entry)
     del inner["history"][:-HISTORY_LIMIT]
     inner["worlds"]+=1
@@ -163,6 +212,7 @@ def summary(state):
     inner=init(state)
     return {"introduced_at":inner["introduced_at"],"steps":inner["steps"],
             "worlds":inner["worlds"],"totals":copy.deepcopy(inner["totals"]),
+            "planning_totals":copy.deepcopy(inner.get("planning_totals",{})),
             "recent":copy.deepcopy(inner["history"][-2:])}
 
 
@@ -187,6 +237,11 @@ def self_test():
     assert q["worlds"]==12
     assert all(t["correct"]+t["wrong"]==12*1152 for p in q["totals"].values() for t in p.values())
     assert sum(t["wrong"] for t in q["totals"]["hierarchy"].values())<sum(t["wrong"] for t in q["totals"]["flat"].values())
+    for p,r in q["planning_totals"].items():
+        assert r["requests"]==12*18*2
+        assert r["attempted"]+r["abstained"]==r["requests"]
+        assert r["achieved"]+r["failed"]==r["attempted"]
+    assert q["planning_totals"]["hierarchy"]["achieved"]>0
     assert not s["observations"] and s["age"]==0
     assert summary(json.loads(json.dumps(s)))==q
     print("PASS: bounded concept graph, reused definitions, unseen states and longer trajectories")
