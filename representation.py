@@ -230,8 +230,6 @@ def boolean_benchmark(seed):
                     y=core.predict(spec,model,(*x,0),"test")
                     baseline["unknown" if y is None else "correct" if y[-1]==oracle(x) else "wrong"]+=1
                 r["core_matched"]=baseline
-        baseline=r["active"].pop("core_matched")
-        r["core_matched"]=baseline
         results[label]=r
     return results
 
