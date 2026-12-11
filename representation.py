@@ -8,6 +8,7 @@ import copy
 from itertools import product
 import json
 import random
+import reason_core as core
 
 LIMIT=8
 ACTIONS=("q","r")
@@ -58,7 +59,7 @@ def consensus(ids,catalog,q):
     return next(iter(outcomes)) if len(outcomes)==1 else None
 
 
-def choose(ids,catalog,available,policy,rng):
+def choose(ids,catalog,available,policy,rng,weights=None):
     if policy=="random":
         return rng.choice(available)
     if policy=="fixed":
@@ -67,7 +68,7 @@ def choose(ids,catalog,available,policy,rng):
         counts={}
         for i in ids:
             y=catalog[i][q]
-            counts[y]=counts.get(y,0)+1
+            counts[y]=counts.get(y,0)+(1 if weights is None else weights[i])
         # Minimize expected surviving hypotheses under a uniform prior.
         return (sum(n*n for n in counts.values()),len(q),q)
     return min(available,key=rank)
@@ -131,6 +132,36 @@ def temporal_benchmark(seed):
             r["example"]=trace[:3]
             r["minimum_states"]=min((len(h[i][0]) for i in ids),default=None)
             results[label][p]=r
+            if p=="active":
+                spec=core.schema([2],list(ACTIONS))
+                agent=core.fresh(spec)
+                for row in trace:
+                    previous=0
+                    for a,y in zip(row["query"],row["answer"]):
+                        core.observe(agent,(previous,),ACTIONS[a],(y,))
+                        previous=y
+                model=core.fit(agent)
+                def rollout(word):
+                    s=(0,)
+                    out=[]
+                    for a in word:
+                        s=core.predict(spec,model,s,ACTIONS[a])
+                        if s is None:
+                            return None
+                        out.append(s[0])
+                    return tuple(out)
+                base=dict(correct=0,wrong=0,unknown=0,solved=0,failed=0,abstained=0,feasible=r["feasible"])
+                for word in TEST_WORDS:
+                    y=rollout(word)
+                    base["unknown" if y is None else "correct" if y==oracle(word) else "wrong"]+=1
+                for goal in goals:
+                    choices=[w for w in WORDS if len(w)>=len(goal) and (y:=rollout(w)) is not None and y[-len(goal):]==goal]
+                    if not choices:
+                        base["abstained"]+=1
+                    else:
+                        w=min(choices,key=lambda w:(len(w),w))
+                        base["solved" if oracle(w)[-len(goal):]==goal else "failed"]+=1
+                results[label]["core_matched"]=base
     return results
 
 
@@ -141,6 +172,7 @@ def boolean_hypotheses(n=3):
     mask=(1<<len(inputs))-1
     levels=[{0,mask}|{sum(x[j]<<i for i,x in enumerate(inputs)) for j in range(n)}]
     seen=set(levels[0])
+    costs={v:0 for v in seen}
     for cost in range(1,7):
         new={mask^a for a in levels[cost-1]}
         for i in range(cost):
@@ -151,13 +183,15 @@ def boolean_hypotheses(n=3):
         new-=seen
         levels.append(new)
         seen|=new
+        costs.update({v:cost for v in new})
         if len(seen)==1<<len(inputs):
             break
-    return sorted(seen),inputs
+    return sorted(seen),inputs,costs
 
 
 def boolean_benchmark(seed):
-    h,queries=boolean_hypotheses()
+    h,queries,costs=boolean_hypotheses()
+    weights=[2**(6-costs[v]) for v in h]
     catalog=catalogue(h,queries,lambda m,q:(m>>queries.index(q))&1)
     results={}
     # Different qualitative relations; observations are deliberately
@@ -177,12 +211,25 @@ def boolean_benchmark(seed):
             rng=random.Random(seed+label)
             trace=[]
             for _ in range(3):
-                q=choose(test_ids,catalog,remaining,p,rng)
+                q=choose(test_ids,catalog,remaining,p,rng,weights)
                 remaining.remove(q)
                 test_ids=filter_ids(test_ids,catalog,q,oracle(q))
                 trace.append(list(q))
-            r[p]={**metrics(test_ids,catalog,remaining,oracle),
-                  "survivors":len(test_ids),"queries":trace}
+            best=min((costs[h[i]] for i in test_ids),default=None)
+            simple=[i for i in test_ids if costs[h[i]]==best]
+            r[p]={**metrics(simple,catalog,remaining,oracle),
+                  "survivors":len(test_ids),"preferred_hypotheses":len(simple),"queries":trace}
+            if p=="active":
+                spec=core.schema([2,2,2,2],["test"])
+                agent=core.fresh(spec)
+                for x in initial+[tuple(q) for q in trace]:
+                    core.observe(agent,(*x,0),"test",(*x,oracle(x)))
+                model=core.fit(agent)
+                baseline=dict(correct=0,wrong=0,unknown=0)
+                for x in remaining:
+                    y=core.predict(spec,model,(*x,0),"test")
+                    baseline["unknown" if y is None else "correct" if y[-1]==oracle(x) else "wrong"]+=1
+                r["core_matched"]=baseline
         results[label]=r
     return results
 
