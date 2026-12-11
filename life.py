@@ -42,6 +42,7 @@ import formation
 import emergence
 import generation_exam
 import reason_core
+import representation
 import digital_body
 import genesis
 import teacher
@@ -139,6 +140,7 @@ def summary(state):
     result["emergence"] = emergence.summary(state)
     result["generation_exam"] = generation_exam.summary(state)
     result["reason_core"] = reason_core.summary(state)
+    result["representation"] = representation.summary(state)
     life = init(state)
     result["life"] = {"introduced_at": life["introduced_at"],
                       "session_count": len(life["sessions"]),
@@ -228,6 +230,7 @@ def run(path, report=None, *, cycles=64, seconds=300, duty=0.15,
                 emergence.trial(state)
                 generation_exam.trial(state)
                 reason_core.trial(state)
+                representation.trial(state)
                 individuality.snapshot(state)
                 perception.sample(state, path.parent, session["id"])
                 reflect(state)
